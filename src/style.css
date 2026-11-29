@@ -262,6 +262,12 @@ small, .muted { color: var(--slate); }
 .entry-card h1 { margin: 16px 0 6px; font-size: 28px; letter-spacing: -.06em; }
 .entry-card > p { margin-bottom: 17px; color: var(--slate); font-size: 13px; line-height: 1.6; }
 .entry-form { display: grid; gap: 12px; }
+.password-input { position: relative; }
+.password-input input { padding-inline-end: 45px; }
+.password-input input::-ms-reveal { display: none; }
+.password-input button { position: absolute; inset-block: 1px; inset-inline-end: 1px; width: 43px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--slate); }
+.password-input button:hover { color: var(--teal); }
+.password-input button:focus-visible { outline-offset: -3px; }
 .entry-actions a { text-decoration: none; }
 .entry-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 

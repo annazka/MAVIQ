@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { Field } from './forms.jsx';
 import { Button } from './ui.jsx';
 import { beginGoogleLogin, redirectTo, supabase } from './supabase.js';
@@ -11,13 +11,11 @@ export function Brand() {
 const copy = {
   login: ['Sign in to MAVIQ', 'Open your business workspace.', 'Sign in'],
   signup: ['Create your MAVIQ account', 'Create an account to save your business data.', 'Create account'],
-  verify: ['Resend verification email', 'Enter the email address you used to sign up.', 'Resend email'],
   forgot: ['Forgot your password?', 'Enter the email address you use to sign in.', 'Send reset link'],
   recovery: ['Reset your password', 'Choose a new password for your MAVIQ account.', 'Save password'],
   setup: ['Set up your business', 'Start with your business name and opening cash balance.', 'Create workspace']
 };
 
-const verificationHelp = 'Check your inbox and spam folder. Open the link in the same browser you used to request it.';
 function emailError(error, fallback) {
   if (error.status === 429 || ['over_email_send_rate_limit', 'over_request_rate_limit'].includes(error.code)) {
     return 'Too many requests. Wait before requesting another email.';
@@ -29,6 +27,18 @@ function emailError(error, fallback) {
     return 'The email service is temporarily unavailable. Try again later.';
   }
   return fallback;
+}
+
+function PasswordInput({ label, id, ...props }) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return <div className="password-input">
+    <input {...props} id={id} type={visible ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} />
+    <button type="button" aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()} aria-controls={id}
+      onMouseDown={event => event.preventDefault()} onClick={() => setVisible(current => !current)}>
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  </div>;
 }
 
 function GoogleMark() {
@@ -47,7 +57,7 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
   const [emailInput, setEmailInput] = useState(initialEmail);
   const [title, description, button] = copy[mode];
   const isSignIn = mode === 'login' || mode === 'signup';
-  const emailOnly = mode === 'forgot' || mode === 'verify';
+  const passwordLabel = mode === 'recovery' ? 'New password' : 'Password';
 
   const submit = async event => {
     event.preventDefault();
@@ -66,12 +76,6 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
           throw new Error(emailError(requestError, 'We could not request a password reset. Try again.'));
         }
         setMessage('If this email has an account, you’ll receive a password reset link. Open it in the same browser.');
-      } else if (mode === 'verify') {
-        const { error: resendError } = await supabase.auth.resend({
-          type: 'signup', email, options: { emailRedirectTo: redirectTo('aktivasi') }
-        });
-        if (resendError) throw new Error(emailError(resendError, 'We could not request another verification email. Check the address and try again.'));
-        setMessage('If this account still needs verification, you’ll receive a new link. ' + verificationHelp);
       } else if (mode === 'recovery') {
         if (password !== confirm) throw new Error('Your passwords do not match.');
         const { error: updateError } = await supabase.auth.updateUser({ password });
@@ -81,12 +85,14 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
         const { data, error: signupError } = await supabase.auth.signUp({
           email, password, options: { emailRedirectTo: redirectTo('aktivasi') }
         });
-        if (signupError) throw new Error(emailError(signupError, 'We could not create your account. Check your email and use a password with at least 8 characters.'));
-        if (!data.session) setMessage(verificationHelp);
+        if (signupError?.code === 'user_already_exists') throw new Error('This email already has an account. Sign in instead.');
+        if (signupError?.status === 429) throw new Error('Too many signup attempts. Wait a moment and try again.');
+        if (signupError) throw new Error('We could not create your account. Check your email and use a password with at least 8 characters.');
+        if (!data.session) throw new Error('Automatic sign-in is currently unavailable. If you receive a confirmation link, open it in this browser.');
       } else {
         const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) {
-          throw new Error(loginError.code === 'email_not_confirmed' ? 'Verify your email before signing in. You can request a new link below.' : 'We could not verify your email or password.');
+          throw new Error(loginError.code === 'email_not_confirmed' ? 'Your signup is still pending. Select Create an account and try again.' : 'We could not verify your email or password.');
         }
       }
     } catch (failure) { setError(failure.message); }
@@ -114,10 +120,10 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
           <Field label="Opening cash balance (Rp)"><input type="number" name="cash" required defaultValue="0" min="0" step="1" /></Field>
         </> : <>
           {mode !== 'recovery' && <Field label="Email"><input type="email" name="email" required autoComplete="email" value={emailInput} onChange={event => setEmailInput(event.target.value)} /></Field>}
-          {!emailOnly && <Field label={mode === 'recovery' ? 'New password' : 'Password'}>
-            <input type="password" name="password" required minLength={mode === 'login' ? undefined : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          {mode !== 'forgot' && <Field label={passwordLabel}>
+            <PasswordInput label={passwordLabel} name="password" required minLength={mode === 'login' ? undefined : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </Field>}
-          {mode === 'recovery' && <Field label="Confirm password"><input type="password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
+          {mode === 'recovery' && <Field label="Confirm password"><PasswordInput label="Confirm password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
         </>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {message && <p className="form-warning" role="status">{message}</p>}
@@ -126,11 +132,8 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
     </>}
     <div className="entry-actions">
       {supabase && mode === 'login' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('forgot', emailInput.trim())}>Forgot password?</button>}
-      {supabase && isSignIn && <>
-        <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>{mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}</button>
-        <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('verify', emailInput.trim())}>Resend verification email</button>
-      </>}
-      {supabase && emailOnly && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>Back to sign in</button>}
+      {supabase && isSignIn && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>{mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}</button>}
+      {supabase && mode === 'forgot' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>Back to sign in</button>}
       {leave ? <button type="button" className="text-button" onClick={leave}>Sign out</button> : <a className="text-button" href="/">Back to home</a>}
     </div>
   </section></main>;
