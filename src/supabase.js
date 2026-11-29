@@ -31,15 +31,15 @@ export async function beginGoogleLogin() {
     headers: { apikey: publishableKey },
     signal: AbortSignal.timeout(8000)
   });
-  if (!settings.ok) throw new Error('Layanan login Google belum dapat dihubungi.');
+  if (!settings.ok) throw new Error('The Google sign-in service is unavailable.');
   const { external } = await settings.json();
-  if (!external?.google) throw new Error('Login Google belum diaktifkan untuk MAVIQ. Anda bisa masuk dengan email.');
+  if (!external?.google) throw new Error('Google sign-in is unavailable. You can sign in with email.');
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: redirectTo('oauth'), skipBrowserRedirect: true }
   });
-  if (error || !data.url) throw new Error('Login Google gagal dimulai. Silakan coba lagi.');
+  if (error || !data.url) throw new Error('We could not start Google sign-in. Try again.');
   location.assign(data.url);
 }
 
@@ -53,16 +53,16 @@ export async function restoreAccount() {
   if (code || invalid || ['oauth', 'aktivasi', 'pemulihan'].includes(mode)) {
     const clean = new URL('/app/', callback.origin);
     history.replaceState(history.state, '', clean);
-    if (invalid || !code) throw new Error('Tautan masuk atau pemulihan tidak berlaku. Silakan mulai lagi.');
+    if (invalid || !code) throw new Error('This sign-in, verification, or reset link has expired or is invalid. Request a new link.');
     const { data, error } = await supabase.auth.exchangeCodeForSession(code, {
       flowId: params.get('sb_flow_id') || undefined
     });
-    if (error || !data.session) throw new Error('Tautan tidak dapat diverifikasi. Coba ulangi dari peramban yang sama.');
+    if (error || !data.session) throw new Error('We could not verify this link. Request a new one and open it in the same browser.');
     const recovery = data.redirectType === 'recovery';
     rememberRecovery(recovery ? data.session : null);
     return { session: data.session, recovery };
   }
   const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error('Sesi Anda tidak dapat dipulihkan. Silakan masuk kembali.');
+  if (error) throw new Error('We could not restore your session. Sign in again.');
   return { session: data.session, recovery: hasRecovery(data.session) };
 }

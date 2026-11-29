@@ -48,10 +48,10 @@ test('kiriman ulang, stok negatif, dan total salah menjaga saldo', () => {
   const initial = start();
   const bought = write(initial, 'purchase-123', 'purchase', purchase);
   assert.equal(write(bought, 'purchase-123', 'purchase', purchase), bought);
-  assert.throws(() => write(initial, 'purchase-invalid', 'purchase', { ...purchase, total: '24999' }), /Total rincian/);
+  assert.throws(() => write(initial, 'purchase-invalid', 'purchase', { ...purchase, total: '24999' }), /must add up to the total paid/);
   const last = write(initial, 'sale-123456', 'sale', { productId: 'product-milk', count: '10' });
   assert.equal(last.ingredients[0].quantity, '0');
-  assert.throws(() => write(last, 'sale-overstock', 'sale', { productId: 'product-milk', count: '1' }), /tidak mencukupi/);
+  assert.throws(() => write(last, 'sale-overstock', 'sale', { productId: 'product-milk', count: '1' }), /Insufficient stock/);
   assert.equal(initial.ingredients[0].quantity, '2000');
   assert.equal(last.ingredients[1].quantity, '90');
 });
@@ -63,12 +63,12 @@ test('pembalik memulihkan stok dan kas serta menahan pembelian yang sudah diikut
   assert.equal(undoPurchase.ingredients[0].value, '40000');
   assert.equal(summarize(undoPurchase, date, date).cash, '500000');
   const sold = write(bought, 'sale-12345', 'sale', { productId: 'product-milk', count: 3 });
-  assert.throws(() => write(sold, 'reversal-held', 'reversal', { entryId: 'purchase-123', note: 'Data salah' }), /pergerakan bahan/);
+  assert.throws(() => write(sold, 'reversal-held', 'reversal', { entryId: 'purchase-123', note: 'Data salah' }), /later stock movement/);
   const restored = write(sold, 'reversal-sale', 'reversal', { entryId: 'sale-12345', note: 'Bahan kembali', returnStock: true });
   assert.equal(restored.ingredients[0].quantity, '3000');
   closeTo(restored.ingredients[0].value, 65000);
   assert.equal(summarize(restored, date, date).sales, '0');
-  assert.throws(() => write(restored, 'reversal-again', 'reversal', { entryId: 'sale-12345', note: 'Ulang' }), /sudah dibatalkan/);
+  assert.throws(() => write(restored, 'reversal-again', 'reversal', { entryId: 'sale-12345', note: 'Ulang' }), /already been reversed/);
 });
 
 test('pengeluaran dan pembatalan tanpa stok menjaga kas, biaya, dan kesegaran briefing', () => {

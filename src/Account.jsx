@@ -9,12 +9,27 @@ export function Brand() {
 }
 
 const copy = {
-  login: ['Masuk ke MAVIQ', 'Buka ruang kerja usaha Anda.', 'Masuk'],
-  signup: ['Daftar akun MAVIQ', 'Buat akun untuk menyimpan data usaha Anda.', 'Daftar'],
-  forgot: ['Lupa kata sandi', 'Masukkan email yang Anda gunakan untuk masuk.', 'Kirim tautan reset'],
-  recovery: ['Atur ulang kata sandi', 'Buat kata sandi baru untuk akun MAVIQ Anda.', 'Simpan kata sandi'],
-  setup: ['Buat usaha Anda', 'Mulai dengan nama usaha dan saldo kas operasional.', 'Simpan usaha']
+  login: ['Sign in to MAVIQ', 'Open your business workspace.', 'Sign in'],
+  signup: ['Create your MAVIQ account', 'Create an account to save your business data.', 'Create account'],
+  verify: ['Resend verification email', 'Enter the email address you used to sign up.', 'Resend email'],
+  forgot: ['Forgot your password?', 'Enter the email address you use to sign in.', 'Send reset link'],
+  recovery: ['Reset your password', 'Choose a new password for your MAVIQ account.', 'Save password'],
+  setup: ['Set up your business', 'Start with your business name and opening cash balance.', 'Create workspace']
 };
+
+const verificationHelp = 'Check your inbox and spam folder. Open the link in the same browser you used to request it.';
+function emailError(error, fallback) {
+  if (error.status === 429 || ['over_email_send_rate_limit', 'over_request_rate_limit'].includes(error.code)) {
+    return 'Too many requests. Wait before requesting another email.';
+  }
+  if (error.code === 'email_address_not_authorized') {
+    return 'MAVIQ could not send an email to this address. Contact MAVIQ support for help.';
+  }
+  if (error.status >= 500 || error.name === 'AuthRetryableFetchError') {
+    return 'The email service is temporarily unavailable. Try again later.';
+  }
+  return fallback;
+}
 
 function GoogleMark() {
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
@@ -25,12 +40,14 @@ function GoogleMark() {
   </svg>;
 }
 
-export default function Account({ mode, onView, leave, setup, recovered, initialError }) {
+export default function Account({ mode, onView, leave, setup, recovered, initialError, initialEmail = '' }) {
   const [pending, setPending] = useState('');
   const [error, setError] = useState(initialError || '');
   const [message, setMessage] = useState('');
+  const [emailInput, setEmailInput] = useState(initialEmail);
   const [title, description, button] = copy[mode];
   const isSignIn = mode === 'login' || mode === 'signup';
+  const emailOnly = mode === 'forgot' || mode === 'verify';
 
   const submit = async event => {
     event.preventDefault();
@@ -38,29 +55,38 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
     setPending('form');
     setError('');
     setMessage('');
-    const { email, password, confirm, ...fields } = Object.fromEntries(new FormData(event.currentTarget));
+    const { email: address, password, confirm, ...fields } = Object.fromEntries(new FormData(event.currentTarget));
+    const email = address?.trim();
     try {
       if (mode === 'setup') {
         await setup(fields);
       } else if (mode === 'forgot') {
-        const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirectTo('pemulihan') });
-        if (requestError && ![400, 404, 422].includes(requestError.status)) throw new Error('Tautan belum dapat dikirim. Coba lagi sebentar.');
-        setMessage('Jika email terdaftar, tautan reset akan dikirim. Buka tautan di peramban yang sama.');
+        const { error: requestError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo('pemulihan') });
+        if (requestError && ![400, 404, 422].includes(requestError.status)) {
+          throw new Error(emailError(requestError, 'We could not request a password reset. Try again.'));
+        }
+        setMessage('If this email has an account, you’ll receive a password reset link. Open it in the same browser.');
+      } else if (mode === 'verify') {
+        const { error: resendError } = await supabase.auth.resend({
+          type: 'signup', email, options: { emailRedirectTo: redirectTo('aktivasi') }
+        });
+        if (resendError) throw new Error(emailError(resendError, 'We could not request another verification email. Check the address and try again.'));
+        setMessage('If this account still needs verification, you’ll receive a new link. ' + verificationHelp);
       } else if (mode === 'recovery') {
-        if (password !== confirm) throw new Error('Konfirmasi kata sandi belum sama.');
+        if (password !== confirm) throw new Error('Your passwords do not match.');
         const { error: updateError } = await supabase.auth.updateUser({ password });
-        if (updateError) throw new Error('Kata sandi belum berhasil diubah. Gunakan minimal 8 karakter dan coba lagi.');
+        if (updateError) throw new Error('We could not update your password. Use at least 8 characters and try again.');
         recovered();
       } else if (mode === 'signup') {
         const { data, error: signupError } = await supabase.auth.signUp({
-          email: email.trim(), password, options: { emailRedirectTo: redirectTo('aktivasi') }
+          email, password, options: { emailRedirectTo: redirectTo('aktivasi') }
         });
-        if (signupError) throw new Error('Pendaftaran belum berhasil. Periksa email dan gunakan minimal 8 karakter untuk kata sandi.');
-        if (!data.session) setMessage('Periksa email untuk mengaktifkan akun. Buka tautan di peramban yang sama.');
+        if (signupError) throw new Error(emailError(signupError, 'We could not create your account. Check your email and use a password with at least 8 characters.'));
+        if (!data.session) setMessage(verificationHelp);
       } else {
-        const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) {
-          throw new Error(loginError.code === 'email_not_confirmed' ? 'Konfirmasi email Anda sebelum masuk.' : 'Email atau kata sandi tidak dapat diverifikasi.');
+          throw new Error(loginError.code === 'email_not_confirmed' ? 'Verify your email before signing in. You can request a new link below.' : 'We could not verify your email or password.');
         }
       }
     } catch (failure) { setError(failure.message); }
@@ -78,31 +104,34 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
 
   return <main className="entry-page"><section className="panel entry-card">
     <Brand /><h1>{title}</h1><p>{description}</p>
-    {!supabase ? <p className="form-warning"><CircleAlert size={17} />Layanan akun belum terhubung. Silakan coba lagi nanti.</p> : <>
+    {!supabase ? <p className="form-warning"><CircleAlert size={17} />The account service is unavailable. Try again later.</p> : <>
       {isSignIn && <div className="entry-google"><Button className="google-button" onClick={google} disabled={Boolean(pending)}>
-        <GoogleMark />{pending === 'google' ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google'}
-      </Button><span>atau gunakan email</span></div>}
+        <GoogleMark />{pending === 'google' ? 'Connecting to Google…' : 'Continue with Google'}
+      </Button><span>or use email</span></div>}
       <form className="entry-form" onSubmit={submit}>
         {mode === 'setup' ? <>
-          <Field label="Nama usaha"><input name="name" required maxLength="160" /></Field>
-          <Field label="Saldo kas awal (Rp)"><input type="number" name="cash" required defaultValue="0" min="0" step="1" /></Field>
+          <Field label="Business name"><input name="name" required maxLength="160" /></Field>
+          <Field label="Opening cash balance (Rp)"><input type="number" name="cash" required defaultValue="0" min="0" step="1" /></Field>
         </> : <>
-          {mode !== 'recovery' && <Field label="Email"><input type="email" name="email" required autoComplete="email" /></Field>}
-          {mode !== 'forgot' && <Field label={mode === 'recovery' ? 'Kata sandi baru' : 'Kata sandi'}>
+          {mode !== 'recovery' && <Field label="Email"><input type="email" name="email" required autoComplete="email" value={emailInput} onChange={event => setEmailInput(event.target.value)} /></Field>}
+          {!emailOnly && <Field label={mode === 'recovery' ? 'New password' : 'Password'}>
             <input type="password" name="password" required minLength={mode === 'login' ? undefined : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </Field>}
-          {mode === 'recovery' && <Field label="Konfirmasi kata sandi"><input type="password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
+          {mode === 'recovery' && <Field label="Confirm password"><input type="password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
         </>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {message && <p className="form-warning" role="status">{message}</p>}
-        <Button type="submit" variant="primary" disabled={Boolean(pending)}>{pending === 'form' ? 'Memproses…' : button}</Button>
+        <Button type="submit" variant="primary" disabled={Boolean(pending)}>{pending === 'form' ? 'Please wait…' : button}</Button>
       </form>
     </>}
     <div className="entry-actions">
-      {supabase && mode === 'login' && <button type="button" className="text-button" onClick={() => onView('forgot')}>Lupa kata sandi?</button>}
-      {supabase && isSignIn && <button type="button" className="text-button" onClick={() => onView(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'Daftar akun' : 'Sudah punya akun? Masuk'}</button>}
-      {supabase && mode === 'forgot' && <button type="button" className="text-button" onClick={() => onView('login')}>Kembali ke masuk</button>}
-      {leave ? <button type="button" className="text-button" onClick={leave}>Keluar</button> : <a className="text-button" href="/">Kembali ke beranda</a>}
+      {supabase && mode === 'login' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('forgot', emailInput.trim())}>Forgot password?</button>}
+      {supabase && isSignIn && <>
+        <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>{mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}</button>
+        <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('verify', emailInput.trim())}>Resend verification email</button>
+      </>}
+      {supabase && emailOnly && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>Back to sign in</button>}
+      {leave ? <button type="button" className="text-button" onClick={leave}>Sign out</button> : <a className="text-button" href="/">Back to home</a>}
     </div>
   </section></main>;
 }

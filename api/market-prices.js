@@ -9,19 +9,19 @@ export default async function handler(req, res) {
   };
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
-    send(405, { error: 'Metode tidak didukung.' });
+    send(405, { error: 'Method not allowed.' });
     return;
   }
   try {
     const query = new URL(req.url, 'http://localhost').searchParams;
     const data = await marketPrices(query.get('region') ?? undefined, query.get('date') ?? undefined);
     if (!data) {
-      send(400, { error: 'Pilih wilayah PIHPS dan tanggal dalam 365 hari terakhir.' });
+      send(400, { error: 'Select a PIHPS region and a date within the past 365 days.' });
       return;
     }
     res.setHeader('Vercel-CDN-Cache-Control', 'max-age=900, stale-while-revalidate=3600');
     send(200, data);
   } catch {
-    send(502, { error: 'Harga pasar sedang tidak dapat diambil dari PIHPS. Coba lagi.' });
+    send(502, { error: 'We could not load market prices from PIHPS. Try again.' });
   }
 }

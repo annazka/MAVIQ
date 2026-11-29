@@ -3,7 +3,7 @@ import { AlertCircle, ArrowRight, Banknote, CalendarDays, ChevronDown, CircleDol
 import { briefingPoints, dayOffset, jakartaDay, summarize } from '../lib/ledger.js';
 import { amount, Button, clock, dateLabel, Delta, money, shortDate, StockList, TransactionTable } from './ui.jsx';
 
-const periods = { 0: 'Hari ini', 6: '7 hari terakhir', 29: '30 hari terakhir' };
+const periods = { 0: 'Today', 6: 'Last 7 days', 29: 'Last 30 days' };
 
 function chartPoints(ledger, from, days) {
   const count = Number(days) + 1;
@@ -18,8 +18,8 @@ function chartPoints(ledger, from, days) {
 
 const axisMoney = value => {
   const abs = Math.abs(value);
-  if (abs >= 1000000) return amount(value / 1000000) + ' jt';
-  return abs >= 1000 ? amount(value / 1000) + ' rb' : amount(value);
+  if (abs >= 1000000) return amount(value / 1000000) + 'M';
+  return abs >= 1000 ? amount(value / 1000) + 'K' : amount(value);
 };
 
 function SalesChart({ points }) {
@@ -44,7 +44,7 @@ function SalesChart({ points }) {
       <div className="chart-axis">{ticks.map(tick => <span key={tick}>{axisMoney(tick)}</span>)}</div>
       <div className="chart-plot">
         <div className="chart-guides" aria-hidden="true">{ticks.map(tick => <i key={tick} />)}</div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Grafik penjualan bersih dan estimasi laba kotor">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Net sales and estimated gross profit chart">
           <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#12aa98" stopOpacity=".20" /><stop offset="100%" stopColor="#12aa98" stopOpacity=".01" /></linearGradient></defs>
           {points.length > 1 && <path d={line('sales') + ` L 100 ${y(0)} L 0 ${y(0)} Z`} fill={`url(#${id})`} />}
           {points.length > 1 && <>
@@ -56,14 +56,14 @@ function SalesChart({ points }) {
           style={{ left: x(i) + '%', top: y(point.sales) + '%' }}
           onClick={() => setSelected(i === selectedIndex ? null : i)}
           onMouseEnter={() => setSelected(i)} onMouseLeave={() => setSelected(null)}
-          aria-label={shortDate(point.day + 'T12:00:00Z') + ', penjualan ' + money(point.sales) + ', laba kotor ' + money(point.gross)} />)}
+          aria-label={shortDate(point.day + 'T12:00:00Z') + ', sales ' + money(point.sales) + ', gross profit ' + money(point.gross)} />)}
         {active && <div role="status" className="chart-tooltip" style={{ left: Math.min(73, Math.max(4, x(selectedIndex))) + '%' }}>
-          <strong>{shortDate(active.day + 'T12:00:00Z')}</strong><span>Penjualan {money(active.sales)}</span><span>Laba kotor {money(active.gross)}</span>
+          <strong>{shortDate(active.day + 'T12:00:00Z')}</strong><span>Sales {money(active.sales)}</span><span>Gross profit {money(active.gross)}</span>
         </div>}
       </div>
       <div className="chart-days">{points.map((point, i) => <span className={i % 2 ? 'optional-date' : ''} key={point.day}>{shortDate(point.day + 'T12:00:00Z')}</span>)}</div>
     </div>
-    <div className="legend"><span><i />Penjualan bersih</span><span><i />Estimasi laba kotor</span></div>
+    <div className="legend"><span><i />Net sales</span><span><i />Estimated gross profit</span></div>
   </>;
 }
 
@@ -81,62 +81,62 @@ export default function Dashboard({ ledger, go, open, commit, busy, notify }) {
   const displayed = briefing?.snapshot || daily;
   const points = briefingPoints(displayed);
   const metrics = [
-    ['Penjualan bersih', current.sales, previous.sales, Banknote, 'mint'],
-    ['Estimasi laba kotor', current.gross, previous.gross, TrendingUp, 'lime'],
-    ['Saldo kas', current.cash, null, Wallet, 'blue'],
-    ['Kas keluar', current.cashOut, null, Coins, 'amber']
+    ['Net sales', current.sales, previous.sales, Banknote, 'mint'],
+    ['Estimated gross profit', current.gross, previous.gross, TrendingUp, 'lime'],
+    ['Cash balance', current.cash, null, Wallet, 'blue'],
+    ['Cash out', current.cashOut, null, Coins, 'amber']
   ];
   const recent = [...current.entries].filter(row => row.type !== 'opening').reverse().slice(0, 5);
   const generate = async () => {
     try {
       await commit({ id: crypto.randomUUID(), kind: 'briefing', fields: { day } });
-      notify('Briefing diperbarui.');
+      notify('Briefing updated.');
     } catch (error) { notify(error.message, true); }
   };
   return <>
     <div className="dashboard-title" data-enter>
-      <div><div className="current-date"><CalendarDays size={15} />{dateLabel(today)}</div><h1>Dashboard usaha</h1>
-        <p>Pantau penjualan, stok, dan kas {ledger.name}.</p></div>
-      <div className="page-actions"><Button icon={ScanLine} onClick={() => open('purchase', { scan: true })}>Scan struk</Button>
-        <Button variant="primary" icon={Plus} onClick={() => open('sale')}>Catat Penjualan</Button></div>
+      <div><div className="current-date"><CalendarDays size={15} />{dateLabel(today)}</div><h1>Business dashboard</h1>
+        <p>Track sales, inventory, and cash flow for {ledger.name}.</p></div>
+      <div className="page-actions"><Button icon={ScanLine} onClick={() => open('purchase', { scan: true })}>Scan receipt</Button>
+        <Button variant="primary" icon={Plus} onClick={() => open('sale')}>Record sale</Button></div>
     </div>
     <div className="section-heading report-heading">
-      <div><h2>Ringkasan keuangan</h2><p>{from === day ? dateLabel(day) : shortDate(from + 'T12:00:00Z') + ' – ' + dateLabel(day)}</p></div>
-      <div className="filters"><label className="filter date-filter" title="Tanggal akhir laporan"><CalendarDays size={16} /><input type="date" value={day} max={today} aria-label="Tanggal akhir laporan" onChange={event => event.target.value && setDay(event.target.value)} /></label>
-        <label className="filter period-filter"><CalendarDays size={16} /><select aria-label="Periode laporan" value={period} onChange={event => setPeriod(event.target.value)}>{Object.entries(periods).map(([key, title]) => <option value={key} key={key}>{title}</option>)}</select><ChevronDown size={14} /></label></div>
+      <div><h2>Financial overview</h2><p>{from === day ? dateLabel(day) : shortDate(from + 'T12:00:00Z') + ' – ' + dateLabel(day)}</p></div>
+      <div className="filters"><label className="filter date-filter" title="Report end date"><CalendarDays size={16} /><input type="date" value={day} max={today} aria-label="Report end date" onChange={event => event.target.value && setDay(event.target.value)} /></label>
+        <label className="filter period-filter"><CalendarDays size={16} /><select aria-label="Reporting period" value={period} onChange={event => setPeriod(event.target.value)}>{Object.entries(periods).map(([key, title]) => <option value={key} key={key}>{title}</option>)}</select><ChevronDown size={14} /></label></div>
     </div>
     <div className="metrics">{metrics.map(([title, value, comparison, Icon, tone], index) => <article key={title} className="panel metric">
       <span className={'tile ' + tone}><Icon size={19} /></span>
       <span className="metric-label">{title}</span><strong>{money(value)}</strong>
-      {index < 2 ? <Delta current={value} previous={comparison} /> : <small className="metric-context">{index === 2 ? 'Kas masuk ' + money(current.cashIn) : 'Pembelian & pengeluaran'}</small>}
+      {index < 2 ? <Delta current={value} previous={comparison} /> : <small className="metric-context">{index === 2 ? 'Cash in ' + money(current.cashIn) : 'Purchases and expenses'}</small>}
     </article>)}</div>
     <div className="dashboard-grid">
       <section className="panel chart-card">
-        <div className="section-heading"><div><h2>Tren usaha</h2><p>Penjualan dan laba kotor per {Number(period) > 7 ? '5 hari' : 'hari'}</p></div><span className="chart-info"><CircleDollarSign size={16} /> IDR</span></div>
+        <div className="section-heading"><div><h2>Business trends</h2><p>Sales and gross profit by {Number(period) > 7 ? 'five-day period' : 'day'}</p></div><span className="chart-info"><CircleDollarSign size={16} /> IDR</span></div>
         <SalesChart key={from + day} points={chartPoints(ledger, from, period)} />
       </section>
       <section className="briefing-card panel">
         <div className="briefing-top"><span className="tile briefing-icon"><Sparkles size={20} /></span>
-          {briefing && <span className={'status ' + (fresh ? 'confirmed' : 'attention')}><i />{fresh ? 'Terkini' : 'Perlu diperbarui'}</span>}
+          {briefing && <span className={'status ' + (fresh ? 'confirmed' : 'attention')}><i />{fresh ? 'Up to date' : 'Update needed'}</span>}
         </div>
-        <h2>Briefing harian</h2>
-        <p className="briefing-copy">{briefing?.advice || (briefing ? 'Ringkasan operasional untuk ' + dateLabel(day) + '.' : 'Rangkum kondisi usaha dan temukan hal yang perlu ditindaklanjuti.')}</p>
-        <dl className="briefing-metrics"><div><dt>Penjualan bersih</dt><dd>{money(displayed.sales)}</dd></div>
-          <div><dt>Estimasi laba kotor</dt><dd>{money(displayed.gross)}</dd></div></dl>
+        <h2>Daily briefing</h2>
+        <p className="briefing-copy">{briefing?.advice || (briefing ? 'Operational summary for ' + dateLabel(day) + '.' : 'Get a snapshot of your business and see what needs attention.')}</p>
+        <dl className="briefing-metrics"><div><dt>Net sales</dt><dd>{money(displayed.sales)}</dd></div>
+          <div><dt>Estimated gross profit</dt><dd>{money(displayed.gross)}</dd></div></dl>
         <div className="briefing-note"><AlertCircle size={18} /><div><strong>{points[0].title}</strong><p>{points[0].detail}</p></div></div>
-        <div className="briefing-bottom"><span>{briefing ? <><Clock3 size={13} /> {clock(briefing.at)} · {briefing.source}</> : 'Belum dibuat'}</span>
-          <button type="button" className="text-button" disabled={busy} onClick={generate}>{briefing ? 'Perbarui' : 'Buat briefing'} <ArrowRight size={15} /></button></div>
+        <div className="briefing-bottom"><span>{briefing ? <><Clock3 size={13} /> {clock(briefing.at)} · {briefing.source === 'Ringkasan otomatis' ? 'Automatic summary' : briefing.source}</> : 'No briefing yet'}</span>
+          <button type="button" className="text-button" disabled={busy} onClick={generate}>{briefing ? 'Update' : 'Generate briefing'} <ArrowRight size={15} /></button></div>
       </section>
     </div>
     <div className="dashboard-grid below">
       <section className="panel activity-card">
-        <div className="section-heading"><div><h2>Transaksi terakhir</h2><p>Aktivitas pada periode terpilih</p></div><button className="text-button" onClick={() => go('cash')}>Lihat semua <ArrowRight size={15} /></button></div>
-        <TransactionTable entries={recent} onOpen={entry => open('detail', entry)} />
+        <div className="section-heading"><div><h2>Recent transactions</h2><p>Activity in the selected period</p></div><button className="text-button" onClick={() => go('cash')}>View all <ArrowRight size={15} /></button></div>
+        <TransactionTable entries={recent} allEntries={ledger.entries} onOpen={entry => open('detail', entry)} />
       </section>
       <section className="panel stock-card">
-        <div className="section-heading"><div><h2>Stok menipis</h2><p>Bahan yang perlu diperiksa</p></div><span className="status attention">{current.low.length} bahan</span></div>
+        <div className="section-heading"><div><h2>Low stock</h2><p>Ingredients that need attention</p></div><span className="status attention">{current.low.length} ingredients</span></div>
         <StockList list={current.low} onOpen={item => open('adjustment', { ingredientId: item.id })} />
-        <button className="text-button" onClick={() => go('stock')}>Buka persediaan <ArrowRight size={15} /></button>
+        <button className="text-button" onClick={() => go('stock')}>Open inventory <ArrowRight size={15} /></button>
       </section>
     </div>
   </>;

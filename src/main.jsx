@@ -14,8 +14,8 @@ import './style.css';
 
 const bucket = 'maviq-private-receipts';
 const links = [
-  ['dashboard', 'Dashboard', LayoutDashboard], ['sales', 'Penjualan', ShoppingCart], ['purchases', 'Pembelian', ShoppingBasket],
-  ['stock', 'Bahan & Stok', Boxes], ['products', 'Produk & Resep', Coffee], ['cash', 'Keuangan', Wallet], ['market', 'Harga Pasar', Wheat]
+  ['dashboard', 'Dashboard', LayoutDashboard], ['sales', 'Sales', ShoppingCart], ['purchases', 'Purchases', ShoppingBasket],
+  ['stock', 'Ingredients & Inventory', Boxes], ['products', 'Products & Recipes', Coffee], ['cash', 'Finances', Wallet], ['market', 'Market Prices', Wheat]
 ];
 const currentPage = () => links.find(([path]) => '#' + path === location.hash)?.[0] || 'dashboard';
 async function workspace(session, body) {
@@ -24,8 +24,8 @@ async function workspace(session, body) {
     headers: { Authorization: 'Bearer ' + session.access_token, ...(body && { 'Content-Type': 'application/json' }) },
     body: body ? JSON.stringify(body) : undefined
   });
-  const data = await response.json().catch(() => ({ error: 'Backend tidak tersedia di alamat ini.' }));
-  if (!response.ok || data?.error) throw Object.assign(new Error(data?.error || 'Layanan usaha tidak tersedia.'), { current: data?.current });
+  const data = await response.json().catch(() => ({ error: 'The server is unavailable.' }));
+  if (!response.ok || data?.error) throw Object.assign(new Error(data?.error || 'The workspace service is unavailable.'), { current: data?.current });
   return data;
 }
 
@@ -34,6 +34,7 @@ function App() {
   const [auth, setAuth] = useState({ ready: !supabase, session: null, recovery: false, error: '' });
   const [workspaceState, setWorkspaceState] = useState(null);
   const [entry, setEntry] = useState(() => new URLSearchParams(location.search).get('mode') === 'daftar' ? 'signup' : 'login');
+  const [entryEmail, setEntryEmail] = useState('');
   const { session, recovery } = auth;
   const ownerId = session?.user.id;
   const currentWorkspace = workspaceState?.ownerId === ownerId ? workspaceState : null;
@@ -125,7 +126,7 @@ function App() {
   };
   const open = (kind, data = null) => setModal({ kind, data, key: crypto.randomUUID() });
   const commit = async command => {
-    if (committing.current) throw new Error('Tunggu hingga perubahan sebelumnya selesai.');
+    if (committing.current) throw new Error('Wait for the current change to finish.');
     committing.current = true;
     setBusy(true);
     try {
@@ -142,7 +143,7 @@ function App() {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
-      notify('Sesi belum berhasil diakhiri. Coba lagi.', true);
+      notify('We could not sign you out. Try again.', true);
       return;
     }
     rememberRecovery(null);
@@ -153,7 +154,7 @@ function App() {
     upload: async file => {
       const path = session.user.id + '/' + crypto.randomUUID() + (file.type === 'image/png' ? '.png' : '.jpg');
       const { error } = await supabase.storage.from(bucket).upload(path, file);
-      if (error) throw error;
+      if (error) throw new Error('We could not upload the receipt. Try again.');
       return { path };
     },
     scan: path => workspace(session, { action: 'scan', path }),
@@ -162,65 +163,66 @@ function App() {
     },
     view: async path => {
       const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 60);
-      if (error) throw error;
+      if (error) throw new Error('We could not open the receipt. Try again.');
       return data.signedUrl;
     }
   };
   const status = toast && <div className={'toast ' + (toast.error ? 'error' : '')} role={toast.error ? 'alert' : 'status'}>
-    {toast.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{toast.message}</span><button aria-label="Tutup pemberitahuan" onClick={() => setToast(null)}><X size={16} /></button>
+    {toast.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}<span>{toast.message}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16} /></button>
   </div>;
-  const switchAuthView = mode => {
+  const switchAuthView = (mode, email = '') => {
     setAuth(current => ({ ...current, error: '' }));
     setEntry(mode);
+    setEntryEmail(email);
     if (mode === 'login' || mode === 'signup') {
       const query = mode === 'signup' ? '?mode=daftar' : '?mode=masuk';
       history.replaceState(history.state, '', location.pathname + query + location.hash);
     }
   };
-  if (!auth.ready) return <main className="entry-page"><section className="panel entry-card"><Brand /><h1>Memeriksa sesi</h1><p role="status">Menyiapkan ruang kerja MAVIQ…</p></section></main>;
+  if (!auth.ready) return <main className="entry-page"><section className="panel entry-card"><Brand /><h1>Checking your session</h1><p role="status">Getting your MAVIQ workspace ready…</p></section></main>;
   if (recovery && session) return <>
     <Account key="recovery" mode="recovery" leave={signOut} recovered={() => {
       rememberRecovery(null);
       setAuth(current => ({ ...current, recovery: false }));
       setEntry('login');
-      notify('Kata sandi berhasil diperbarui.');
+      notify('Your password was updated.');
     }} />{status}
   </>;
-  if (!session) return <><Account key={entry} mode={entry} initialError={auth.error} onView={switchAuthView} />{status}</>;
+  if (!session) return <><Account key={entry} mode={entry} initialError={auth.error} initialEmail={entryEmail} onView={switchAuthView} />{status}</>;
   if (!ledger) {
     if (real === null) return <><Account mode="setup" setup={async fields => setReal(await workspace(session, { action: 'setup', ...fields }))} leave={signOut} />{status}</>;
-    return <main className="entry-page"><section className="panel entry-card"><Brand /><h1>{loadError ? 'Data belum terbuka' : 'Memuat usaha'}</h1><p role="status">{loadError || 'Mengambil data usaha Anda…'}</p>{loadError && <div className="entry-actions"><Button onClick={refresh}>Coba lagi</Button><Button onClick={signOut}>Keluar</Button></div>}</section>{status}</main>;
+    return <main className="entry-page"><section className="panel entry-card"><Brand /><h1>{loadError ? 'Workspace unavailable' : 'Loading your workspace'}</h1><p role="status">{loadError || 'Loading your business data…'}</p>{loadError && <div className="entry-actions"><Button onClick={refresh}>Try again</Button><Button onClick={signOut}>Sign out</Button></div>}</section>{status}</main>;
   }
   const low = ledger.ingredients.filter(item => Number(item.quantity) <= Number(item.minimum));
   const initials = ledger.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   return <div className="app-shell">
-    <a className="skip" href="#main-content">Langsung ke konten</a>
-    {drawer && <button className="drawer-backdrop" aria-label="Tutup menu" onClick={() => setDrawer(false)} />}
+    <a className="skip" href="#main-content">Skip to content</a>
+    {drawer && <button className="drawer-backdrop" aria-label="Close menu" onClick={() => setDrawer(false)} />}
     <aside id="sidebar" className={'sidebar ' + (drawer ? 'drawer-open' : '')}>
       <a className="brand-link" href="#dashboard" onClick={() => go('dashboard')} aria-label="MAVIQ Dashboard"><Brand /></a>
       <button className="workspace-card" aria-expanded={popover === 'workspace'} onClick={() => setPopover(popover === 'workspace' ? '' : 'workspace')}>
-        <span className="tile mint"><Store size={18} /></span><span className="workspace-copy"><strong>{ledger.name}</strong><small>Ruang kerja usaha</small></span><ChevronsUpDown size={15} />
+        <span className="tile mint"><Store size={18} /></span><span className="workspace-copy"><strong>{ledger.name}</strong><small>Business workspace</small></span><ChevronsUpDown size={15} />
       </button>
-      {popover === 'workspace' && <div className="workspace-popover"><p>Satu usaha terhubung ke akun Anda.</p>
-        <Button icon={LogOut} onClick={signOut}>Keluar</Button></div>}
-      <p className="nav-section">Ruang kerja</p>
-      <nav aria-label="Navigasi utama">{links.map(([id, label, Icon]) => <a href={'#' + id} key={id} onClick={() => go(id)} aria-current={id === page ? 'page' : undefined}>
+      {popover === 'workspace' && <div className="workspace-popover"><p>Your account is linked to one business.</p>
+        <Button icon={LogOut} onClick={signOut}>Sign out</Button></div>}
+      <p className="nav-section">Workspace</p>
+      <nav aria-label="Main navigation">{links.map(([id, label, Icon]) => <a href={'#' + id} key={id} onClick={() => go(id)} aria-current={id === page ? 'page' : undefined}>
         <Icon size={19} /><span>{label}</span>{page === id && <i />}
       </a>)}</nav>
       <div className="sidebar-bottom">
         <button className="profile" onClick={signOut}>
-          <span className="avatar">{initials}</span><span><strong>Pemilik usaha</strong><small>Keluar dari akun</small></span><LogOut size={17} />
+          <span className="avatar">{initials}</span><span><strong>Business owner</strong><small>Sign out of your account</small></span><LogOut size={17} />
         </button></div>
     </aside>
     <div className="app-main">
       <header className="topbar"><div className="breadcrumb">
-        <button className="mobile-menu" aria-label="Buka menu" aria-expanded={drawer} aria-controls="sidebar" onClick={() => setDrawer(true)}><Menu size={21} /><span>Menu</span></button>
-        <span className="top-rail"><PanelLeft size={17} /></span><button className="breadcrumb-home" onClick={() => go('dashboard')} aria-label="Ke dashboard"><House size={17} /></button>
+        <button className="mobile-menu" aria-label="Open menu" aria-expanded={drawer} aria-controls="sidebar" onClick={() => setDrawer(true)}><Menu size={21} /><span>Menu</span></button>
+        <span className="top-rail"><PanelLeft size={17} /></span><button className="breadcrumb-home" onClick={() => go('dashboard')} aria-label="Go to dashboard"><House size={17} /></button>
         <span className="slash">/</span><strong>{links.find(([id]) => id === page)[1]}</strong></div>
         <div className="top-right">
-          <button className="bell" aria-label="Pemberitahuan stok" aria-expanded={popover === 'alerts'} onClick={() => setPopover(popover === 'alerts' ? '' : 'alerts')}><Bell size={19} />{low.length > 0 && <i />}</button>
-          <button className="top-profile" aria-label="Keluar dari akun" onClick={signOut}><span className="avatar">{initials}</span><ChevronDown size={14} /></button>
-          {popover === 'alerts' && <div className="panel alerts"><strong>Pemberitahuan stok</strong><p>{low.length ? low.length + ' bahan berada pada atau di bawah batas minimum.' : 'Stok berada dalam batas aman.'}</p><Button onClick={() => go('stock')}>Buka persediaan</Button></div>}
+          <button className="bell" aria-label="Inventory alerts" aria-expanded={popover === 'alerts'} onClick={() => setPopover(popover === 'alerts' ? '' : 'alerts')}><Bell size={19} />{low.length > 0 && <i />}</button>
+          <button className="top-profile" aria-label="Sign out of your account" onClick={signOut}><span className="avatar">{initials}</span><ChevronDown size={14} /></button>
+          {popover === 'alerts' && <div className="panel alerts"><strong>Inventory alerts</strong><p>{low.length ? low.length + ' ingredients at or below minimum stock.' : 'Stock levels are within range.'}</p><Button onClick={() => go('stock')}>Open inventory</Button></div>}
         </div>
       </header>
       <main id="main-content" className="main-content">

@@ -1,11 +1,11 @@
 import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, FileImage, Plus, ScanLine, Trash2, X } from 'lucide-react';
-import { jakartaDay, productCost, types, units } from '../lib/ledger.js';
+import { expenseCategories, jakartaDay, productCost, transactionLabel, types, units } from '../lib/ledger.js';
 import { amount, Button, clock, dateLabel, money } from './ui.jsx';
 
 const titles = {
-  sale: 'Catat penjualan', purchase: 'Catat pembelian', ingredient: 'Tambah bahan',
-  product: 'Simpan produk dan resep', expense: 'Catat pengeluaran', adjustment: 'Sesuaikan stok', reversal: 'Batalkan transaksi'
+  sale: 'Record sale', purchase: 'Record purchase', ingredient: 'Add ingredient',
+  product: 'Save product and recipe', expense: 'Record expense', adjustment: 'Adjust stock', reversal: 'Reverse transaction'
 };
 
 export function Field({ label, children, wide = false, hint }) {
@@ -25,25 +25,25 @@ const purchaseLine = item => ({ key: crypto.randomUUID(), ingredientId: '', pack
 const receiptLimit = 10 * 1024 * 1024;
 
 function IngredientOptions({ ingredients }) {
-  return <><option value="">Pilih bahan</option>{ingredients.map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}</>;
+  return <><option value="">Select an ingredient</option>{ingredients.map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}</>;
 }
 
 function LineEditor({ kind, lines, setLines, ingredients }) {
   const purchase = kind === 'purchase';
   const update = (key, name, value) => setLines(current => current.map(line => line.key === key ? { ...line, [name]: value } : line));
   return <div className="line-editor wide">
-    <div className="line-header"><strong>{purchase ? 'Rincian pembelian' : 'Bahan resep'}</strong>
-      <Button icon={Plus} onClick={() => setLines([...lines, purchase ? purchaseLine() : recipeLine()])} disabled={lines.length >= 40}>Tambah baris</Button></div>
+    <div className="line-header"><strong>{purchase ? 'Purchase items' : 'Recipe ingredients'}</strong>
+      <Button icon={Plus} onClick={() => setLines([...lines, purchase ? purchaseLine() : recipeLine()])} disabled={lines.length >= 40}>Add row</Button></div>
     {lines.map((line, index) => <fieldset key={line.key} className="line-fields">
-      <legend>{line.description || 'Bahan ' + (index + 1)}</legend>
-      <Field label="Bahan" wide><select required value={line.ingredientId} onChange={event => update(line.key, 'ingredientId', event.target.value)}><IngredientOptions ingredients={ingredients} /></select></Field>
+      <legend>{line.description || 'Ingredient ' + (index + 1)}</legend>
+      <Field label="Ingredient" wide><select required value={line.ingredientId} onChange={event => update(line.key, 'ingredientId', event.target.value)}><IngredientOptions ingredients={ingredients} /></select></Field>
       {purchase ? <>
-        <Field label="Jumlah kemasan"><input {...numeric} min="0.000001" value={line.packs} onChange={event => update(line.key, 'packs', event.target.value)} /></Field>
-        <Field label={'Isi per kemasan (' + (ingredients.find(item => item.id === line.ingredientId)?.unit || 'satuan dasar') + ')'}><input {...numeric} min="0.000001" value={line.size} onChange={event => update(line.key, 'size', event.target.value)} /></Field>
-        <Field label="Harga per kemasan (Rp)"><input {...numeric} value={line.price} onChange={event => update(line.key, 'price', event.target.value)} /></Field>
-        <Field label="Diskon baris (Rp)"><input {...numeric} value={line.discount} onChange={event => update(line.key, 'discount', event.target.value)} /></Field>
-      </> : <Field label="Jumlah bahan dalam satuan dasar"><input {...numeric} min="0.000001" value={line.quantity} onChange={event => update(line.key, 'quantity', event.target.value)} /></Field>}
-      <Button icon={Trash2} className="remove-line" aria-label={'Hapus baris ' + (index + 1)} disabled={lines.length === 1} onClick={() => setLines(lines.filter(item => item.key !== line.key))}>Hapus</Button>
+        <Field label="Number of packs"><input {...numeric} min="0.000001" value={line.packs} onChange={event => update(line.key, 'packs', event.target.value)} /></Field>
+        <Field label={'Quantity per pack (' + (ingredients.find(item => item.id === line.ingredientId)?.unit || 'base unit') + ')'}><input {...numeric} min="0.000001" value={line.size} onChange={event => update(line.key, 'size', event.target.value)} /></Field>
+        <Field label="Price per pack (Rp)"><input {...numeric} value={line.price} onChange={event => update(line.key, 'price', event.target.value)} /></Field>
+        <Field label="Line discount (Rp)"><input {...numeric} value={line.discount} onChange={event => update(line.key, 'discount', event.target.value)} /></Field>
+      </> : <Field label="Quantity in base units"><input {...numeric} min="0.000001" value={line.quantity} onChange={event => update(line.key, 'quantity', event.target.value)} /></Field>}
+      <Button icon={Trash2} className="remove-line" aria-label={'Remove row ' + (index + 1)} disabled={lines.length === 1} onClick={() => setLines(lines.filter(item => item.key !== line.key))}>Remove</Button>
     </fieldset>)}
   </div>;
 }
@@ -100,7 +100,7 @@ export default function Modal({ modal, ledger, close, open, commit, notify, rece
     setPhotoError('');
     setScanning(true);
     try {
-      if (!['image/png', 'image/jpeg'].includes(picked.type) || picked.size > receiptLimit) throw new Error('Pilih foto JPEG atau PNG hingga 10 MB.');
+      if (!['image/png', 'image/jpeg'].includes(picked.type) || picked.size > receiptLimit) throw new Error('Choose a JPEG or PNG image up to 10 MB.');
       if (pendingReceipt.current) {
         await receiptTools.discard(pendingReceipt.current);
         pendingReceipt.current = null;
@@ -112,9 +112,9 @@ export default function Modal({ modal, ledger, close, open, commit, notify, rece
       setAttached(picked.name);
       const output = await receiptTools.scan(uploaded.path);
       assignScan(output);
-      setResult('Periksa hasil OCR, lalu pilih bahan dan isi ukuran kemasan sebelum konfirmasi.');
+      setResult('Review the scanned details, then select ingredients and enter pack sizes before saving.');
     } catch (scanError) {
-      setPhotoError(scanError.message || 'Struk gagal dibaca. Coba lagi atau isi manual.');
+      setPhotoError(scanError.message || 'We could not read the receipt. Try again or enter the details manually.');
     } finally { setScanning(false); }
   };
   const submit = async event => {
@@ -140,27 +140,27 @@ export default function Modal({ modal, ledger, close, open, commit, notify, rece
       }
       await commit({ id: id.current, kind, fields });
       retained.current = true;
-      notify('Perubahan berhasil disimpan.');
+      notify('Changes saved.');
       close();
     } catch (submitError) { setError(submitError.message); }
     finally { setPending(false); }
   };
   return <dialog className="dialog" ref={dialog} aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); if (!pending && !scanning) close(); }} onClick={event => { if (event.target === dialog.current && !pending && !scanning) close(); }}>
     <div className="dialog-content">
-      <div className="dialog-header"><h2 id="dialog-title">{detail ? data.label : titles[kind]}</h2><Button className="icon-only" icon={X} aria-label="Tutup dialog" disabled={pending || scanning} onClick={close} /></div>
+      <div className="dialog-header"><h2 id="dialog-title">{detail ? transactionLabel(data, ledger.entries) : titles[kind]}</h2><Button className="icon-only" icon={X} aria-label="Close dialog" disabled={pending || scanning} onClick={close} /></div>
       {detail ? <>
         <dl className="details">
-          <div><dt>Jenis</dt><dd>{types[data.type] || 'Stok awal'}</dd></div>
-          <div><dt>Waktu pembukuan</dt><dd>{dateLabel(jakartaDay(new Date(data.at)))} · {clock(data.at)}</dd></div>
-          <div><dt>Pergerakan kas</dt><dd>{money(data.cash)}</dd></div>
-          {data.type === 'sale' && <><div><dt>Jumlah</dt><dd>{data.count} porsi</dd></div><div><dt>Estimasi HPP historis</dt><dd>{money(data.cogs)}</dd></div></>}
-          {data.expenseDate && <div><dt>Tanggal pengeluaran</dt><dd>{data.expenseDate}</dd></div>}
-          {data.receiptDate && <div><dt>Tanggal struk</dt><dd>{data.receiptDate}</dd></div>}
-          {data.note && <div><dt>Catatan</dt><dd>{data.note}</dd></div>}
-          <div><dt>Status</dt><dd>{data.cancelled ? 'Dibatalkan' : 'Tercatat'}</dd></div>
-          {data.waste && Number(data.waste) > 0 && <div><dt>Nilai bahan terpakai</dt><dd>{money(data.waste)}</dd></div>}
+          <div><dt>Type</dt><dd>{types[data.type] || 'Opening stock'}</dd></div>
+          <div><dt>Recorded at</dt><dd>{dateLabel(jakartaDay(new Date(data.at)))} · {clock(data.at)}</dd></div>
+          <div><dt>Cash movement</dt><dd>{money(data.cash)}</dd></div>
+          {data.type === 'sale' && <><div><dt>Quantity</dt><dd>{data.count} servings</dd></div><div><dt>Estimated cost of goods sold at time of sale</dt><dd>{money(data.cogs)}</dd></div></>}
+          {data.expenseDate && <div><dt>Expense date</dt><dd>{data.expenseDate}</dd></div>}
+          {data.receiptDate && <div><dt>Receipt date</dt><dd>{data.receiptDate}</dd></div>}
+          {data.note && <div><dt>Note</dt><dd>{data.note}</dd></div>}
+          <div><dt>Status</dt><dd>{data.cancelled ? 'Reversed' : 'Recorded'}</dd></div>
+          {data.waste && Number(data.waste) > 0 && <div><dt>Cost of ingredients used</dt><dd>{money(data.waste)}</dd></div>}
         </dl>
-        {data.movements.length > 0 && <div className="movement-detail"><h3>Pergerakan stok</h3>{data.movements.map((item, index) => {
+        {data.movements.length > 0 && <div className="movement-detail"><h3>Stock movements</h3>{data.movements.map((item, index) => {
           const ingredient = ledger.ingredients.find(row => row.id === item.ingredientId);
           return <p key={item.ingredientId + index}>{ingredient?.name}<strong>{Number(item.quantity) > 0 ? '+' : ''}{amount(item.quantity)} {ingredient?.unit}</strong></p>;
         })}</div>}
@@ -169,35 +169,35 @@ export default function Modal({ modal, ledger, close, open, commit, notify, rece
             const link = await receiptTools.view(data.receiptPath);
             window.open(link, '_blank', 'noopener,noreferrer');
           } catch (receiptError) { notify(receiptError.message, true); }
-        }}>Buka struk</Button>}
-        <div className="dialog-footer"><Button onClick={close}>Tutup</Button>
-          {!data.cancelled && ['purchase', 'sale', 'expense'].includes(data.type) && <Button variant="danger" onClick={() => open('reversal', data)}>Batalkan transaksi</Button>}</div>
+        }}>View receipt</Button>}
+        <div className="dialog-footer"><Button onClick={close}>Close</Button>
+          {!data.cancelled && ['purchase', 'sale', 'expense'].includes(data.type) && <Button variant="danger" onClick={() => open('reversal', data)}>Reverse transaction</Button>}</div>
       </> : <>
-        {cannotSell || missingIngredients ? <div className="dialog-empty"><p>{cannotSell ? 'Tambahkan produk dan resep sebelum mencatat penjualan.' : 'Tambahkan bahan dasar sebelum melanjutkan.'}</p>
-          <Button variant="primary" onClick={() => open(ledger.ingredients.length ? 'product' : 'ingredient')}>{ledger.ingredients.length ? 'Tambah produk' : 'Tambah bahan'}</Button></div> : <form ref={fieldsRef} onSubmit={submit}>
+        {cannotSell || missingIngredients ? <div className="dialog-empty"><p>{cannotSell ? 'Add a product and recipe before recording a sale.' : 'Add an ingredient before continuing.'}</p>
+          <Button variant="primary" onClick={() => open(ledger.ingredients.length ? 'product' : 'ingredient')}>{ledger.ingredients.length ? 'Add product' : 'Add ingredient'}</Button></div> : <form ref={fieldsRef} onSubmit={submit}>
           <div className="form-grid">
             {kind === 'sale' && <>
-              <Field label="Produk" wide><select name="productId" value={selectedProduct} required onChange={event => setSelectedProduct(event.target.value)}><option value="">Pilih produk</option>{ledger.products.map(item => <option key={item.id} value={item.id}>{item.name} · {money(item.price)}</option>)}</select></Field>
-              <Field label="Jumlah porsi"><input name="count" type="number" min="1" step="1" required value={count} onChange={event => setCount(event.target.value)} /></Field>
-              {product && <div className="form-summary wide"><span>Total penjualan<strong>{money(Number(product.price) * Number(count))}</strong></span><span>Estimasi HPP<strong>{money(productCost(ledger, product).mul(count || 0))}</strong></span></div>}
+              <Field label="Product" wide><select name="productId" value={selectedProduct} required onChange={event => setSelectedProduct(event.target.value)}><option value="">Select a product</option>{ledger.products.map(item => <option key={item.id} value={item.id}>{item.name} · {money(item.price)}</option>)}</select></Field>
+              <Field label="Servings"><input name="count" type="number" min="1" step="1" required value={count} onChange={event => setCount(event.target.value)} /></Field>
+              {product && <div className="form-summary wide"><span>Sales total<strong>{money(Number(product.price) * Number(count))}</strong></span><span>Estimated cost of goods sold<strong>{money(productCost(ledger, product).mul(count || 0))}</strong></span></div>}
             </>}
             {kind === 'ingredient' && <>
-              <Field label="Nama bahan" wide><input name="name" placeholder="Contoh Susu full cream" {...textInput} /></Field>
-              <Field label="Satuan dasar"><select name="unit">{units.map(unit => <option key={unit}>{unit}</option>)}</select></Field>
-              <Field label="Batas minimum stok"><input name="minimum" defaultValue="0" {...numeric} /></Field>
-              <Field label="Jumlah stok awal"><input name="initial" defaultValue="0" {...numeric} /></Field>
-              <Field label="Biaya per satuan dasar (Rp)"><input name="cost" defaultValue="0" {...numeric} /></Field>
+              <Field label="Ingredient name" wide><input name="name" placeholder="e.g. Whole milk" {...textInput} /></Field>
+              <Field label="Base unit"><select name="unit">{units.map(unit => <option key={unit}>{unit}</option>)}</select></Field>
+              <Field label="Minimum stock"><input name="minimum" defaultValue="0" {...numeric} /></Field>
+              <Field label="Opening stock quantity"><input name="initial" defaultValue="0" {...numeric} /></Field>
+              <Field label="Cost per base unit (Rp)"><input name="cost" defaultValue="0" {...numeric} /></Field>
             </>}
             {kind === 'product' && <>
-              <Field label="Nama produk" wide><input name="name" defaultValue={data?.name} {...textInput} /></Field>
-              <Field label="Harga jual per porsi (Rp)"><input name="price" defaultValue={data?.price} {...numeric} min="1" step="1" /></Field>
-              <Field label="Hasil porsi resep"><input name="yield" defaultValue={data?.yield || '1'} {...numeric} min="1" step="1" /></Field>
-              <Field label="Biaya produksi per porsi (Rp)" wide hint="Isi 0 jika belum memasukkan tenaga kerja atau overhead."><input name="production" defaultValue={data?.production || '0'} {...numeric} /></Field>
+              <Field label="Product name" wide><input name="name" defaultValue={data?.name} {...textInput} /></Field>
+              <Field label="Selling price per serving (Rp)"><input name="price" defaultValue={data?.price} {...numeric} min="1" step="1" /></Field>
+              <Field label="Servings per recipe"><input name="yield" defaultValue={data?.yield || '1'} {...numeric} min="1" step="1" /></Field>
+              <Field label="Production cost per serving (Rp)" wide hint="Enter 0 if you aren’t including labor or overhead yet."><input name="production" defaultValue={data?.production || '0'} {...numeric} /></Field>
               <LineEditor kind={kind} lines={lines} setLines={setLines} ingredients={ledger.ingredients} />
             </>}
             {kind === 'purchase' && <>
               <div className="upload wide">
-                <label className="upload-control"><ScanLine size={21} /><span><strong>{scanning ? 'Membaca struk…' : attached || 'Pilih foto struk'}</strong><small>JPEG atau PNG, maksimum 10 MB</small></span>
+                <label className="upload-control"><ScanLine size={21} /><span><strong>{scanning ? 'Reading receipt…' : attached || 'Choose a receipt photo'}</strong><small>JPEG or PNG, up to 10 MB</small></span>
                   <input autoFocus={Boolean(data?.scan)} type="file" accept="image/jpeg,image/png" disabled={scanning || pending} onChange={event => {
                     const file = event.target.files?.[0]; event.target.value = ''; void scan(file);
                   }} />
@@ -205,35 +205,35 @@ export default function Modal({ modal, ledger, close, open, commit, notify, rece
                 {photoError && <p className="form-warning"><AlertCircle size={16} />{photoError}</p>}
                 {result && <p className="form-warning"><AlertCircle size={16} />{result}</p>}
               </div>
-              <Field label="Toko atau pemasok"><input name="supplier" {...textInput} /></Field>
-              <Field label="Tanggal struk"><input type="date" name="receiptDate" defaultValue={jakartaDay()} required /></Field>
+              <Field label="Store or supplier"><input name="supplier" {...textInput} /></Field>
+              <Field label="Receipt date"><input type="date" name="receiptDate" defaultValue={jakartaDay()} required /></Field>
               <LineEditor kind={kind} lines={lines} setLines={setLines} ingredients={ledger.ingredients} />
-              <Field label="Biaya tambahan (Rp)"><input name="fees" defaultValue="0" {...numeric} /></Field>
-              <Field label="Penyesuaian pembulatan (Rp)"><input name="rounding" defaultValue="0" {...numeric} min="-1000000" /></Field>
-              <Field label="Total dibayar (Rp)" wide><input name="total" {...numeric} /></Field>
-              {receipt && <label className="checkbox wide"><input type="checkbox" checked={lineage} onChange={event => setLineage(event.target.checked)} />Struk serupa ini untuk pembelian yang berbeda</label>}
+              <Field label="Additional fees (Rp)"><input name="fees" defaultValue="0" {...numeric} /></Field>
+              <Field label="Rounding adjustment (Rp)"><input name="rounding" defaultValue="0" {...numeric} min="-1000000" /></Field>
+              <Field label="Total paid (Rp)" wide><input name="total" {...numeric} /></Field>
+              {receipt && <label className="checkbox wide"><input type="checkbox" checked={lineage} onChange={event => setLineage(event.target.checked)} />This receipt belongs to a separate purchase.</label>}
             </>}
             {kind === 'expense' && <>
-              <Field label="Kategori"><select name="category">{['Utilitas', 'Sewa', 'Transportasi', 'Pemasaran', 'Perlengkapan', 'Lainnya'].map(option => <option key={option}>{option}</option>)}</select></Field>
-              <Field label="Jumlah (Rp)"><input name="amount" {...numeric} min="1" step="1" /></Field>
-              <Field label="Tanggal pengeluaran" wide><input type="date" name="expenseDate" defaultValue={jakartaDay()} required /></Field>
-              <Field label="Keterangan" wide><textarea name="note" rows="3" {...textInput} /></Field>
+              <Field label="Category"><select name="category">{Array.from(expenseCategories, ([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+              <Field label="Amount (Rp)"><input name="amount" {...numeric} min="1" step="1" /></Field>
+              <Field label="Expense date" wide><input type="date" name="expenseDate" defaultValue={jakartaDay()} required /></Field>
+              <Field label="Description" wide><textarea name="note" rows="3" {...textInput} /></Field>
             </>}
             {kind === 'adjustment' && <>
-              <Field label="Bahan" wide><select name="ingredientId" defaultValue={data?.ingredientId || ''} required><IngredientOptions ingredients={ledger.ingredients} /></select></Field>
-              <Field label="Selisih dalam satuan dasar" hint="Gunakan angka negatif jika stok berkurang."><input name="delta" type="number" step=".000001" value={delta} onChange={event => setDelta(event.target.value)} required /></Field>
-              {Number(delta) > 0 && <Field label="Biaya per satuan (Rp)"><input name="cost" {...numeric} /></Field>}
-              <Field label="Alasan" wide><textarea name="note" rows="3" {...textInput} /></Field>
+              <Field label="Ingredient" wide><select name="ingredientId" defaultValue={data?.ingredientId || ''} required><IngredientOptions ingredients={ledger.ingredients} /></select></Field>
+              <Field label="Change in base units" hint="Use a negative number to reduce stock."><input name="delta" type="number" step=".000001" value={delta} onChange={event => setDelta(event.target.value)} required /></Field>
+              {Number(delta) > 0 && <Field label="Unit cost (Rp)"><input name="cost" {...numeric} /></Field>}
+              <Field label="Reason" wide><textarea name="note" rows="3" {...textInput} /></Field>
             </>}
             {kind === 'reversal' && <>
-              <p className="wide reversal-copy">MAVIQ akan membuat transaksi pembalik untuk {data.label}. Transaksi asli tetap tampil dalam riwayat.</p>
-              <Field label="Alasan pembatalan" wide><textarea name="note" rows="3" {...textInput} /></Field>
-              {data.type === 'sale' && <label className="checkbox wide"><input type="checkbox" name="returnStock" />Bahan benar-benar kembali ke persediaan</label>}
+              <p className="wide reversal-copy">MAVIQ will create a reversal for {transactionLabel(data, ledger.entries)}. Both transactions will appear in the history.</p>
+              <Field label="Reason for reversal" wide><textarea name="note" rows="3" {...textInput} /></Field>
+              {data.type === 'sale' && <label className="checkbox wide"><input type="checkbox" name="returnStock" />Return the ingredients to inventory</label>}
             </>}
           </div>
           {error && <p className="form-error" role="alert"><AlertCircle size={16} />{error}</p>}
-          <div className="dialog-footer"><Button onClick={close} disabled={pending || scanning}>Kembali</Button>
-            <Button type="submit" variant={kind === 'reversal' ? 'danger' : 'primary'} disabled={pending || scanning}>{pending ? 'Menyimpan…' : kind === 'reversal' ? 'Konfirmasi pembatalan' : 'Simpan'}</Button></div>
+          <div className="dialog-footer"><Button onClick={close} disabled={pending || scanning}>Back</Button>
+            <Button type="submit" variant={kind === 'reversal' ? 'danger' : 'primary'} disabled={pending || scanning}>{pending ? 'Saving…' : kind === 'reversal' ? 'Confirm reversal' : 'Save'}</Button></div>
         </form>}
       </>}
     </div>

@@ -23,7 +23,7 @@ export function MarketSection({ app, en }) {
     const controller = new AbortController();
     fetch('/api/market-prices?region=national', { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error('Harga sedang tidak tersedia.');
+        if (!response.ok) throw new Error('Market prices are unavailable.');
         return response.json();
       })
       .then((data) => {
@@ -105,7 +105,7 @@ export function MarketSection({ app, en }) {
                   <dd>
                     {item.latest ? (
                       <>
-                        {new Intl.NumberFormat(en ? 'en-ID' : 'id-ID', {
+                        {new Intl.NumberFormat(en ? 'en-GB' : 'id-ID', {
                           style: 'currency',
                           currency: 'IDR',
                           maximumFractionDigits: 0,

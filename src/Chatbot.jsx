@@ -7,11 +7,11 @@ const avatar = '/maviq-maskot.webp';
 const bubbleDuration = 6500;
 const idleDelay = (minimum, maximum) => 1000 * (minimum + Math.random() * (maximum - minimum));
 const suggestions = [
-  ['stock', 'Stok apa yang menipis?'],
-  ['summary', 'Bagaimana penjualan hari ini?'],
-  ['market', 'Di mana lihat harga pasar?']
+  ['stock', 'Which ingredients are low in stock?'],
+  ['summary', 'How are sales today?'],
+  ['market', 'Where can I see market prices?']
 ];
-const actions = { stock: 'Buka Bahan & Stok', dashboard: 'Buka Dashboard', cash: 'Buka Keuangan', market: 'Buka Harga Pasar' };
+const actions = { stock: 'Open inventory', dashboard: 'Open dashboard', cash: 'Open finances', market: 'Open market prices' };
 
 function TypingBubble({ prompt }) {
   const [shown, setShown] = useState('');
@@ -122,7 +122,7 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
     try {
       answer = suggestedTopic ? chatReply(suggestedTopic, chatContext(ledger)) : await ask(question, previous);
     } catch {
-      answer = { text: 'Chat sedang tidak tersedia. Coba kirim lagi atau pilih salah satu pertanyaan cepat.' };
+      answer = { text: 'Chat is temporarily unavailable. Try again or choose a suggested question.' };
     }
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'model', ...answer }]);
     setPending(false);
@@ -139,31 +139,31 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
     } else setPrompt(null);
   }}>
     {visiblePrompt && <TypingBubble key={visiblePrompt.key} prompt={visiblePrompt} />}
-    {open && <section id="maviq-chat-panel" className="chat-panel" role="dialog" aria-label="Chat MAVIQ">
+    {open && <section id="maviq-chat-panel" className="chat-panel" role="dialog" aria-label="MAVIQ chat">
       <header className="chat-header">
         <span className="chat-header-avatar"><img src={avatar} alt="" width="44" height="44" /></span>
-        <div><h2>Asisten MAVIQ</h2><p>Stok, kas, dan penjualan</p></div>
-        <button ref={closeButton} type="button" className="chat-icon-button" aria-label="Tutup chat" onClick={() => close()}><X size={20} /></button>
+        <div><h2>MAVIQ Assistant</h2><p>Inventory, cash flow, and sales</p></div>
+        <button ref={closeButton} type="button" className="chat-icon-button" aria-label="Close chat" onClick={() => close()}><X size={20} /></button>
       </header>
-      <div className="chat-transcript" ref={transcript} role="log" aria-label="Percakapan" aria-live="polite">
-        <div className="chat-intro"><img src={avatar} alt="" width="92" height="74" /><strong>Halo! Saya MAVIQ.</strong>
-          <p>Mau cek stok, penjualan hari ini, atau harga bahan pokok?</p></div>
+      <div className="chat-transcript" ref={transcript} role="log" aria-label="Conversation" aria-live="polite">
+        <div className="chat-intro"><img src={avatar} alt="" width="92" height="74" /><strong>Hi, I’m MAVIQ.</strong>
+          <p>Want to check inventory, today’s sales, or market prices?</p></div>
         {messages.map(message => <div key={message.id} className={'chat-message ' + message.role}>
-          <span className="chat-sr">{message.role === 'user' ? 'Anda: ' : 'MAVIQ: '}</span>
+          <span className="chat-sr">{message.role === 'user' ? 'You: ' : 'MAVIQ: '}</span>
           {message.text}
           {actions[message.action] && <button type="button" className="chat-action" onClick={() => { go(message.action); close(); }}>{actions[message.action]} <ArrowRight size={14} /></button>}
         </div>)}
-        {pending && <div className="chat-message model chat-pending" role="status"><span className="chat-sr">MAVIQ sedang mengetik</span><i /><i /><i /></div>}
+        {pending && <div className="chat-message model chat-pending" role="status"><span className="chat-sr">MAVIQ is typing</span><i /><i /><i /></div>}
       </div>
-      <div className="chat-suggestions" aria-label="Pertanyaan cepat">{suggestions.map(([topic, label]) =>
+      <div className="chat-suggestions" aria-label="Suggested questions">{suggestions.map(([topic, label]) =>
         <button key={topic} type="button" disabled={pending} onClick={() => void send(label, topic)}>{label}</button>)}
       </div>
       <form className="chat-compose" onSubmit={event => { event.preventDefault(); void send(draft); }}>
-        <input type="text" aria-label="Pesan untuk MAVIQ" placeholder="Tulis pesan…" maxLength={600} value={draft} onChange={event => setDraft(event.target.value)} />
-        <button type="submit" className="chat-icon-button" aria-label="Kirim pesan" disabled={pending || !draft.trim()}><Send size={17} /></button>
+        <input type="text" aria-label="Message MAVIQ" placeholder="Type a message…" maxLength={600} value={draft} onChange={event => setDraft(event.target.value)} />
+        <button type="submit" className="chat-icon-button" aria-label="Send message" disabled={pending || !draft.trim()}><Send size={17} /></button>
       </form>
     </section>}
-    <button ref={launcher} type="button" className="mascot-launcher" aria-label="Chat dengan MAVIQ" aria-expanded={open} aria-describedby={visiblePrompt ? 'mascot-preview-text' : undefined} aria-controls={open ? 'maviq-chat-panel' : undefined}
+    <button ref={launcher} type="button" className="mascot-launcher" aria-label="Chat with MAVIQ" aria-expanded={open} aria-describedby={visiblePrompt ? 'mascot-preview-text' : undefined} aria-controls={open ? 'maviq-chat-panel' : undefined}
       onPointerEnter={event => { if (event.pointerType !== 'touch') setHovering(true); }}
       onPointerLeave={() => setHovering(false)}
       onClick={() => {
