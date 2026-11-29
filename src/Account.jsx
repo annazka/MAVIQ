@@ -52,18 +52,22 @@ function GoogleMark() {
 
 export default function Account({ mode, onView, leave, setup, recovered, initialError, initialEmail = '' }) {
   const [pending, setPending] = useState('');
-  const [error, setError] = useState(initialError || '');
+  const [error, setError] = useState(initialError ? { message: initialError } : null);
   const [message, setMessage] = useState('');
   const [emailInput, setEmailInput] = useState(initialEmail);
   const [title, description, button] = copy[mode];
   const isSignIn = mode === 'login' || mode === 'signup';
   const passwordLabel = mode === 'recovery' ? 'New password' : 'Password';
+  const accountAction = isSignIn && <button type="button" className="text-button" disabled={Boolean(pending)}
+    onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>
+    {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}
+  </button>;
 
   const submit = async event => {
     event.preventDefault();
     if (pending) return;
     setPending('form');
-    setError('');
+    setError(null);
     setMessage('');
     const { email: address, password, confirm, ...fields } = Object.fromEntries(new FormData(event.currentTarget));
     const email = address?.trim();
@@ -91,21 +95,25 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
         if (!data.session) throw new Error('Automatic sign-in is currently unavailable. If you receive a confirmation link, open it in this browser.');
       } else {
         const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-        if (loginError) {
-          throw new Error(loginError.code === 'email_not_confirmed' ? 'Your signup is still pending. Select Create an account and try again.' : 'We could not verify your email or password.');
+        if (loginError?.code === 'email_not_confirmed') {
+          setError({ message: 'Your signup is still pending. Try creating your account again.', offerSignup: true });
+        } else if (['invalid_credentials', 'user_not_found'].includes(loginError?.code)) {
+          setError({ message: 'Check your email and password. Don’t have an account yet?', offerSignup: true });
+        } else if (loginError) {
+          throw new Error('We could not sign you in. Try again.');
         }
       }
-    } catch (failure) { setError(failure.message); }
+    } catch (failure) { setError({ message: failure.message }); }
     finally { setPending(''); }
   };
 
   const google = async () => {
     if (pending) return;
     setPending('google');
-    setError('');
+    setError(null);
     setMessage('');
     try { await beginGoogleLogin(); }
-    catch (failure) { setError(failure.message); setPending(''); }
+    catch (failure) { setError({ message: failure.message }); setPending(''); }
   };
 
   return <main className="entry-page"><section className="panel entry-card">
@@ -125,14 +133,17 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
           </Field>}
           {mode === 'recovery' && <Field label="Confirm password"><PasswordInput label="Confirm password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
         </>}
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && <div className="form-error entry-error">
+          <span role="alert">{error.message}</span>
+          {error.offerSignup && accountAction}
+        </div>}
         {message && <p className="form-warning" role="status">{message}</p>}
         <Button type="submit" variant="primary" disabled={Boolean(pending)}>{pending === 'form' ? 'Please wait…' : button}</Button>
       </form>
     </>}
     <div className="entry-actions">
       {supabase && mode === 'login' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('forgot', emailInput.trim())}>Forgot password?</button>}
-      {supabase && isSignIn && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>{mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}</button>}
+      {supabase && !error?.offerSignup && accountAction}
       {supabase && mode === 'forgot' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>Back to sign in</button>}
       {leave ? <button type="button" className="text-button" onClick={leave}>Sign out</button> : <a className="text-button" href="/">Back to home</a>}
     </div>

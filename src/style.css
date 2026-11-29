@@ -262,6 +262,8 @@ small, .muted { color: var(--slate); }
 .entry-card h1 { margin: 16px 0 6px; font-size: 28px; letter-spacing: -.06em; }
 .entry-card > p { margin-bottom: 17px; color: var(--slate); font-size: 13px; line-height: 1.6; }
 .entry-form { display: grid; gap: 12px; }
+.entry-error { flex-direction: column; gap: 0; }
+.entry-error .text-button { font-size: inherit; text-decoration: underline; }
 .password-input { position: relative; }
 .password-input input { padding-inline-end: 45px; }
 .password-input input::-ms-reveal { display: none; }
