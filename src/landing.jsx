@@ -6,6 +6,9 @@ import {
   Coffee,
   ChartNoAxesCombined,
   Languages,
+  Monitor,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource/instrument-serif/400-italic.css';
@@ -19,7 +22,7 @@ import DesktopHero from './DesktopHero.jsx';
 import WorkbenchPreview from './WorkbenchPreview.jsx';
 import { BusinessSections } from './business-sections.jsx';
 import { MarketSection } from './landing-sections.jsx';
-import { useLanguage } from './preferences.js';
+import { useLanguage, useTheme } from './preferences.js';
 import { supabase } from './supabase.js';
 
 const app = '/app/',
@@ -139,8 +142,12 @@ const texts = {
   },
 };
 const symbols = [ScanLine, Coffee, ChartNoAxesCombined];
+const themeIcons = { system: Monitor, light: Sun, dark: Moon };
+
 function Landing() {
   const [lang, setLang] = useLanguage();
+  const [theme, setTheme] = useTheme();
+  const ThemeIcon = themeIcons[theme];
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (!supabase) return;
@@ -190,13 +197,13 @@ function Landing() {
         </a>
         <nav aria-label={t.nav}>
           <a href="#demo-ruang-kerja">{t.tour}</a>
-          <a href="#kapabilitas">{t.features}</a>
           <a href="#fitur">{t.flow}</a>
+          <a href="#kapabilitas">{t.features}</a>
           <a href="#harga-pasar">{t.market}</a>
           <a href="#faq">FAQ</a>
         </nav>
         <div className="controls">
-          <label>
+          <label className="mast-language">
             <Languages size={17} />
             <span className="mast-language-code" aria-hidden="true">{lang.toUpperCase()}</span>
             <select
@@ -206,6 +213,14 @@ function Landing() {
             >
               <option value="en">English</option>
               <option value="id">Bahasa Indonesia</option>
+            </select>
+          </label>
+          <label className="mast-theme" title={en ? 'Appearance' : 'Tampilan'}>
+            <ThemeIcon size={18} aria-hidden="true" />
+            <select aria-label={en ? 'Appearance' : 'Tampilan'} value={theme} onChange={(event) => setTheme(event.target.value)}>
+              <option value="system">{en ? 'System' : 'Ikuti sistem'}</option>
+              <option value="light">{en ? 'Light mode' : 'Mode terang'}</option>
+              <option value="dark">{en ? 'Dark mode' : 'Mode gelap'}</option>
             </select>
           </label>
           {signedIn ? <a href={app} className="land-button primary mast-cta">{t.workspace}</a> : <>

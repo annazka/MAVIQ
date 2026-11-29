@@ -17,7 +17,7 @@ const idStops = [
   },
   {
     id: 'fitur',
-    label: 'Fitur',
+    label: 'Cara kerja',
     line: 'Mulai dari struk. Periksa draf pembelian sebelum stok dan kas diperbarui.',
   },
   {
@@ -32,7 +32,7 @@ const idStops = [
   },
   {
     id: 'kapabilitas',
-    label: 'Kapabilitas',
+    label: 'Fitur',
     line: 'Coba pilihan alat untuk pencatatan, harga pasar, inventaris, keuangan, HPP, dan rekomendasi AI.',
   },
   {
@@ -62,14 +62,14 @@ const enStops = [
     'Interactive demo',
     'Choose a situation, ask MAVIQ a question, and see how it helps you decide what to do next.',
   ],
-  ['Features', 'See what happens when you record a purchase or sale.'],
+  ['How it works', 'See what happens when you record a purchase or sale.'],
   ['Assistant', 'Find out where to check low stock and your cash balance.'],
   [
     'About MAVIQ',
     'MAVIQ helps Indonesian small businesses run their operations and make decisions based on their data.',
   ],
   [
-    'Capabilities',
+    'Features',
     'Explore recordkeeping, market prices, inventory, finance, production costs, and AI recommendations.',
   ],
   [

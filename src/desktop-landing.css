@@ -1,7 +1,7 @@
 .desktop-landing {
-  --desk-ink: #173936;
-  --desk-paper: #fcfaf3;
-  --desk-edge: #9aafa3;
+  --desk-ink: light-dark(#173936, var(--night-ink));
+  --desk-paper: light-dark(#fcfaf3, var(--night-page));
+  --desk-edge: light-dark(#9aafa3, var(--night-border));
   color: var(--desk-ink);
   background: var(--desk-paper);
 }
@@ -10,8 +10,8 @@
   width: 100%;
   min-height: 62px;
   padding-inline: clamp(14px, 3vw, 48px);
-  background: #fcfaf3;
-  border-bottom: 1px solid #dce3d7;
+  background: light-dark(#fcfaf3, var(--night-page));
+  border-bottom: 1px solid light-dark(#dce3d7, var(--night-border));
   position: sticky;
   top: 0;
   z-index: 8;
@@ -24,6 +24,19 @@
 .desktop-landing .mast .mast-cta { min-height: 44px; border-radius: 100px; padding-inline: 15px; }
 .desktop-landing .mast .mast-cta:hover { text-decoration: none; }
 .mast-language-code { display: none; }
+.desktop-landing .mast-theme {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--edge);
+  border-radius: 100px;
+}
+.desktop-landing .mast-theme:hover { background: var(--mint); }
+.desktop-landing .mast-theme:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.desktop-landing .mast-theme select { position: absolute; inset: 0; width: 100%; opacity: 0; }
 @media (min-width: 881px) and (max-width: 1050px) {
   .desktop-landing .mast nav, .desktop-landing .mast .controls { gap: 10px; font-size: 12px; }
 }
@@ -32,16 +45,16 @@
   .mast-signin { display: inline-flex; align-items: center; min-height: 44px; }
   .desktop-landing .mast .controls { font-size: 12px; }
   .desktop-landing .mast .mast-cta { padding-inline: 10px; }
-  .desktop-landing .mast .controls label {
+  .desktop-landing .mast-language {
     position: relative;
     min-width: 42px;
     min-height: 44px;
     justify-content: center;
     border-radius: 8px;
   }
-  .desktop-landing .mast .controls label:focus-within { outline: 2px solid var(--green); }
-  .desktop-landing .mast .controls label svg { display: none; }
-  .desktop-landing .mast .controls select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+  .desktop-landing .mast-language:focus-within { outline: 2px solid var(--green); }
+  .desktop-landing .mast-language svg { display: none; }
+  .desktop-landing .mast-language select { position: absolute; inset: 0; width: 100%; opacity: 0; }
   .mast-language-code { display: inline; }
 }
 .desktop-landing .wordmark img {
@@ -53,9 +66,9 @@
 
 .desktop-canvas {
   background:
-    radial-gradient(#648e7842 1px, transparent 1px) 5px 6px / 25px 25px,
-    linear-gradient(165deg, #f4f4e8, #e8f0e4 52%, #f9f5e8);
-  border-bottom: 1px solid #d1ddd0;
+    radial-gradient(light-dark(#648e7842, #83c7b438) 1px, transparent 1px) 5px 6px / 25px 25px,
+    linear-gradient(165deg, light-dark(#f4f4e8, #091d2b), light-dark(#e8f0e4, #123138) 52%, light-dark(#f9f5e8, #0b1c2a));
+  border-bottom: 1px solid light-dark(#d1ddd0, var(--night-border));
 }
 .desktop-stage {
   min-height: 550px;
@@ -83,7 +96,7 @@
   filter: drop-shadow(0 15px 12px #233b382e);
 }
 .desktop-intro h1 {
-  color: #133b37;
+  color: light-dark(#133b37, #effbf6);
   font-size: clamp(76px, 10vw, 150px);
   font-weight: 820;
   letter-spacing: -0.105em;
@@ -117,14 +130,14 @@
   gap: 8px;
   min-height: 47px;
   padding: 9px 16px;
-  color: #173f38;
-  background: #fdfbf1;
-  border: 1px solid #749285;
+  color: light-dark(#173f38, var(--night-ink));
+  background: light-dark(#fdfbf1, var(--night-panel));
+  border: 1px solid light-dark(#749285, #567c86);
   border-radius: 100px;
   font-weight: 730;
 }
 .desktop-demo-link:hover {
-  background: #e3ecdb;
+  background: light-dark(#e3ecdb, var(--night-raised));
 }
 
 .desktop-shortcut {
@@ -132,12 +145,12 @@
   position: absolute;
   overflow: hidden;
   width: clamp(154px, 18vw, 258px);
-  border: 1px solid #819e8f;
+  border: 1px solid light-dark(#819e8f, #50737c);
   border-radius: 13px;
-  background: #fffdf4;
+  background: light-dark(#fffdf4, var(--night-panel));
   box-shadow:
-    0 7px 0 #52796c25,
-    0 14px 28px #324b4122;
+    0 7px 0 light-dark(#52796c25, #020a1080),
+    0 14px 28px light-dark(#324b4122, #020a1066);
   transform: rotate(var(--tile-angle));
 }
 .desktop-shortcut:hover,
@@ -171,8 +184,8 @@
   gap: 7px;
   min-height: 34px;
   padding: 5px 9px;
-  background: #dce9e0;
-  border-bottom: 1px solid #a6bcae;
+  background: light-dark(#dce9e0, var(--night-raised));
+  border-bottom: 1px solid light-dark(#a6bcae, var(--night-border));
   font-size: 11px;
   font-weight: 760;
 }
@@ -183,18 +196,18 @@
   display: grid;
   gap: 5px;
   padding: 12px 12px 10px;
-  background: #fff9e9;
+  background: light-dark(#fff9e9, var(--night-warm));
   font-size: 12px;
 }
 .shortcut-1 .shortcut-content {
-  background: #eff5e3;
+  background: light-dark(#eff5e3, #1c362e);
 }
 .shortcut-2 .shortcut-content {
-  background: #e8f2ef;
+  background: light-dark(#e8f2ef, var(--night-panel));
 }
 .shortcut-photo-label {
   font-size: 10px;
-  color: #476258;
+  color: light-dark(#476258, var(--night-muted));
 }
 .shortcut-3 img {
   width: 100%;
@@ -209,8 +222,8 @@
 
 .landing-demo {
   padding: clamp(38px, 6vw, 88px) clamp(13px, 4vw, 32px) clamp(46px, 7vw, 104px);
-  border-bottom: 1px solid #e2ddcf;
-  background: #fbf6e9;
+  border-bottom: 1px solid light-dark(#e2ddcf, var(--night-border));
+  background: light-dark(#fbf6e9, var(--night-rail));
 }
 
 .landing-demo-intro {
@@ -228,7 +241,7 @@
 
 .landing-demo-intro p {
   margin-top: 11px;
-  color: #3f5a50;
+  color: light-dark(#3f5a50, var(--night-muted));
   font-size: clamp(14px, 1.35vw, 17px);
   line-height: 1.55;
   text-wrap: balance;
@@ -254,8 +267,8 @@
   position: relative;
   border: 1px solid var(--desk-edge);
   border-radius: 15px;
-  background: #eaf2e9;
-  box-shadow: 0 6px 0 #78998a36;
+  background: light-dark(#eaf2e9, var(--night-panel));
+  box-shadow: 0 6px 0 light-dark(#78998a36, #020a1073);
   padding: 53px clamp(12px, 2vw, 28px) clamp(14px, 2vw, 28px);
 }
 .spread-bar {
@@ -264,9 +277,9 @@
   min-height: 35px;
   padding: 8px 13px;
   border-radius: 14px 14px 0 0;
-  background: #d2e4d8;
-  border-bottom: 1px solid #aabcaf;
-  color: #284d42;
+  background: light-dark(#d2e4d8, var(--night-raised));
+  border-bottom: 1px solid light-dark(#aabcaf, var(--night-border));
+  color: light-dark(#284d42, var(--night-ink));
   text-align: center;
   font-size: 12px;
   font-weight: 740;
@@ -279,8 +292,8 @@
   height: 100%;
   padding: 17px;
   border-radius: 12px;
-  background: #fff8e3;
-  border: 1px solid #d9cba6;
+  background: light-dark(#fff8e3, var(--night-warm));
+  border: 1px solid light-dark(#d9cba6, #5b5a4a);
 }
 .desktop-landing .shift article h3 {
   font-size: 23px;
@@ -292,7 +305,7 @@
   background: transparent;
   color: var(--desk-ink);
   grid-template-columns: 1.55fr 0.85fr;
-  border-block: 1px solid #d6dfd3;
+  border-block: 1px solid light-dark(#d6dfd3, var(--night-border));
   border-radius: 0;
 }
 .desktop-landing .conversation .feature-story {
@@ -300,15 +313,15 @@
   grid-row: 1;
 }
 .desktop-landing .conversation .feature-story p {
-  color: #476258;
+  color: light-dark(#476258, var(--night-muted));
 }
 .desktop-landing .conversation .assistant-window {
   grid-column: 1;
   grid-row: 1;
 }
 .desktop-landing .conversation blockquote {
-  background: #fffdf3;
-  border: 1px solid #b1c7b7;
+  background: light-dark(#fffdf3, var(--night-warm));
+  border: 1px solid light-dark(#b1c7b7, var(--night-border));
   font-size: 17px;
 }
 .desktop-landing .module-grid {
@@ -325,8 +338,8 @@
   font-size: 13px;
 }
 .desktop-landing .modules .insight-card {
-  background: #fff9e9;
-  border: 1px solid #dfd1ab;
+  background: light-dark(#fff9e9, var(--night-warm));
+  border: 1px solid light-dark(#dfd1ab, #5b5a4a);
   padding: 15px;
   border-radius: 12px;
 }
@@ -334,9 +347,9 @@
   padding-block: clamp(38px, 6vw, 76px) 0;
 }
 .desktop-landing .business-types {
-  background: #eee9d6;
-  border: 1px solid #ded2b8;
-  box-shadow: 0 5px 0 #d6caac66;
+  background: light-dark(#eee9d6, var(--night-panel));
+  border: 1px solid light-dark(#ded2b8, var(--night-border));
+  box-shadow: 0 5px 0 light-dark(#d6caac66, #020a1073);
 }
 @media (prefers-reduced-motion: no-preference) {
   .desktop-intro {
@@ -426,6 +439,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 360px) {
+  .desktop-landing .mast { padding-inline: 8px; gap: 6px; }
+  .desktop-landing .mast .controls { gap: 4px; }
+  .desktop-landing .mast-language { min-width: 36px; }
+  .mast-signin, .desktop-landing .mast .mast-cta { font-size: 11px; }
+  .desktop-landing .mast .mast-cta { padding-inline: 8px; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .desktop-shortcut {
@@ -488,7 +508,7 @@
 }
 .desktop-faq > p {
   margin-top: 14px;
-  color: #4c6358;
+  color: light-dark(#4c6358, var(--night-muted));
   font-size: clamp(14px, 1.5vw, 19px);
 }
 .desktop-faq-list {
@@ -498,12 +518,12 @@
   text-align: left;
 }
 .desktop-faq-list details {
-  background: #fffdf7;
+  background: light-dark(#fffdf7, var(--night-panel));
   border-radius: 12px;
-  border: 1px solid #d9e1d5;
+  border: 1px solid light-dark(#d9e1d5, var(--night-border));
 }
 .desktop-faq-list details[open] {
-  border-color: #b1c7b9;
+  border-color: light-dark(#b1c7b9, #67928f);
 }
 .desktop-faq-list summary {
   display: flex;
@@ -515,13 +535,13 @@
   list-style: none;
   cursor: pointer;
   font-weight: 760;
-  color: #1d4039;
+  color: light-dark(#1d4039, var(--night-ink));
 }
 .desktop-faq-list summary::-webkit-details-marker {
   display: none;
 }
 .desktop-faq-list summary svg {
-  color: #2c6457;
+  color: light-dark(#2c6457, var(--night-accent));
 }
 .desktop-faq-list details[open] summary svg {
   transform: rotate(45deg);
@@ -530,14 +550,14 @@
   max-width: 68ch;
   margin: 0;
   padding: 0 clamp(13px, 2.5vw, 22px) 18px;
-  color: #41594e;
+  color: light-dark(#41594e, var(--night-muted));
   font-size: 14px;
   line-height: 1.55;
 }
 
 .desktop-footer {
-  border-top: 1px solid #d1ded1;
-  background: #eef3e8;
+  border-top: 1px solid light-dark(#d1ded1, var(--night-border));
+  background: light-dark(#eef3e8, var(--night-rail));
 }
 .footer-columns {
   width: min(calc(100% - 40px), 1120px);
@@ -560,7 +580,7 @@
 }
 .footer-columns a,
 .footer-note p {
-  color: #425d52;
+  color: light-dark(#425d52, var(--night-muted));
   font-size: 13px;
   line-height: 1.55;
 }

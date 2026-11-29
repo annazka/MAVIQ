@@ -111,12 +111,12 @@ html {
 }
 .go {
   border-radius: 100px;
-  background: #154d42;
+  background: light-dark(#154d42, #216758);
   color: white;
   padding: 10px 22px;
 }
 .go:hover {
-  background: #096352;
+  background: light-dark(#096352, #287a68);
 }
 .frame {
   padding: clamp(54px, 7vw, 100px) clamp(2px, 3vw, 46px);
@@ -127,7 +127,7 @@ html {
 }
 .frame h2 + p {
   margin: 12px 0 26px;
-  color: #4d6157;
+  color: light-dark(#4d6157, var(--night-muted));
 }
 .shift-grid,
 .conversation,
@@ -143,9 +143,9 @@ html {
 }
 .choices button,
 .prompts button {
-  background: #fff;
-  border: 1px solid #cad9cf;
-  color: #21483d;
+  background: light-dark(#fff, var(--night-raised));
+  border: 1px solid light-dark(#cad9cf, #567c86);
+  color: light-dark(#21483d, var(--night-ink));
   font-size: 15px;
   font-family: inherit;
   font-weight: 680;
@@ -161,8 +161,8 @@ html {
 }
 .choices button[aria-pressed='true'],
 .prompts button[aria-pressed='true'] {
-  background: #154d42;
-  color: #fff;
+  background: light-dark(#154d42, #216758);
+  color: light-dark(#fff, var(--night-ink));
 }
 .shift article {
   background: #f1ebd4;
@@ -177,7 +177,7 @@ html {
 .conversation {
   border-radius: 32px;
   background: #164a40;
-  color: #fff;
+  color: light-dark(#fff, var(--night-ink));
   padding: clamp(24px, 4.5vw, 68px);
 }
 .conversation h2 + p {
@@ -198,7 +198,7 @@ html {
 .conversation blockquote {
   margin: 17px 0 0;
   background: #e3f1dc;
-  color: #153f37;
+  color: light-dark(#153f37, var(--night-ink));
   border-radius: 4px 24px 24px 24px;
   padding: 22px;
   font-size: 20px;
@@ -343,22 +343,22 @@ html {
   gap: 9px;
   text-align: left;
   padding: 12px;
-  border: 1px solid #cad9cf;
+  border: 1px solid light-dark(#cad9cf, #567c86);
   border-radius: 16px;
-  background: white;
-  color: #154d42;
+  background: light-dark(white, var(--night-raised));
+  color: light-dark(#154d42, var(--night-ink));
   min-height: 62px;
   font-weight: 680;
 }
 .module-buttons button[aria-pressed='true'] {
-  background: #154d42;
+  background: light-dark(#154d42, #216758);
   color: white;
 }
 .insight-card {
   padding: clamp(22px, 3vw, 42px);
   border-radius: 24px;
   min-height: 100%;
-  background: #e2f1dd;
+  background: light-dark(#e2f1dd, var(--night-panel));
 }
 .insight-card h3 {
   margin: 10px 0 8px;
@@ -372,7 +372,7 @@ html {
 }
 .business-types .insight-card {
   margin-top: 16px;
-  background: #fffdf5;
+  background: light-dark(#fffdf5, var(--night-warm));
 }
 .mast a,
 .go,
@@ -429,10 +429,7 @@ html {
   }
 }
 @media (max-width: 400px) {
-  .controls label > svg {
-    display: none;
-  }
-  .controls select {
+  .mast-language select {
     max-width: 145px;
   }
   .module-buttons button {
