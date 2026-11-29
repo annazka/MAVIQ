@@ -24,16 +24,12 @@
   color: #fffaf0;
 }
 
-.workbench-bar h2 {
+.workbench-bar h3 {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 15px;
   font-weight: 770;
-}
-
-.workbench-bar h2:focus-visible {
-  outline-color: #d1e9d5;
 }
 
 .sample-label {
@@ -126,9 +122,10 @@
   border-bottom: 1px solid #dce7d8;
 }
 
-.chat-topic-heading h3 {
+.chat-topic-heading h4 {
   font-size: clamp(16px, 2vw, 22px);
   letter-spacing: -0.035em;
+  margin: 0;
 }
 
 .chat-topic-heading p {
@@ -351,5 +348,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chat-welcome-mascot { animation: workbench-greet .55s ease-out both; }
+  .chat-welcome-mascot {
+    animation: workbench-greet 0.55s ease-out both;
+  }
 }

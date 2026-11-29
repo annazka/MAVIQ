@@ -29,7 +29,7 @@ export default function DesktopHero({ lang, copy, signup, onOpenDemo }) {
   const en = lang === 'en';
   return (
     <section
-      className="desktop-hero"
+      className="desktop-hero desktop-canvas"
       id="ringkasan"
       aria-labelledby="hero-title"
     >

@@ -126,7 +126,7 @@ function Conversation({ lang, scenario, signUp, onChooseAnother }) {
   return (
     <div className="chat-main">
       <div className="chat-topic-heading">
-        <h3>{scenario.title}</h3>
+        <h4>{scenario.title}</h4>
         <p>{scenario.business}</p>
       </div>
       <div
@@ -137,8 +137,16 @@ function Conversation({ lang, scenario, signUp, onChooseAnother }) {
         tabIndex={0}
       >
         {assistant(t.greeting, 0)}
-        {!asked && <img className="chat-welcome-mascot" src="/maviq-maskot-hd.webp"
-          alt="" width="1260" height="1236" loading="lazy" />}
+        {!asked && (
+          <img
+            className="chat-welcome-mascot"
+            src="/maviq-maskot-hd.webp"
+            alt=""
+            width="1260"
+            height="1236"
+            loading="lazy"
+          />
+        )}
         {asked && (
           <>
             {visitor(scenario.question)}
@@ -233,17 +241,12 @@ export default function WorkbenchPreview({ lang, active, onChange, signUp }) {
   }
 
   return (
-    <section
-      id="demo-ruang-kerja"
-      className="workbench"
-      tabIndex={-1}
-      aria-labelledby="demo-title"
-    >
+    <div className="workbench">
       <div className="workbench-bar">
-        <h2 id="demo-title" tabIndex={-1}>
+        <h3>
           <MessageCircle size={18} aria-hidden="true" />
           {t.title}
-        </h2>
+        </h3>
         <span className="sample-label">{t.sample}</span>
       </div>
       <div className="chat-layout">
@@ -287,6 +290,6 @@ export default function WorkbenchPreview({ lang, active, onChange, signUp }) {
           onChooseAnother={chooseAnother}
         />
       </div>
-    </section>
+    </div>
   );
 }

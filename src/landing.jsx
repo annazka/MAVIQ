@@ -45,6 +45,8 @@ const texts = {
     login: 'Sign in',
     signup: 'Get started',
     tour: 'Try the demo',
+    demoTitle: 'See how MAVIQ helps you decide.',
+    demoIntro: 'Pick a business situation and ask MAVIQ what to do next.',
     skip: 'Skip to content',
     home: 'Home',
     shift: 'From receipts to decisions.',
@@ -91,6 +93,8 @@ const texts = {
     login: 'Masuk',
     signup: 'Mulai sekarang',
     tour: 'Coba demo',
+    demoTitle: 'Lihat cara MAVIQ membantu kamu mengambil keputusan.',
+    demoIntro: 'Pilih situasi usaha dan tanyakan langkah berikutnya ke MAVIQ.',
     skip: 'Langsung ke konten',
     home: 'Beranda',
     shift: 'Dari struk ke keputusan.',
@@ -207,20 +211,31 @@ function Landing() {
         </div>
       </header>
       <main id="konten">
-        <div className="desktop-canvas">
-          <DesktopHero
-            lang={lang}
-            copy={t}
-            signup={signUp}
-            onOpenDemo={setActiveDemo}
-          />
+        <DesktopHero
+          lang={lang}
+          copy={t}
+          signup={signUp}
+          onOpenDemo={setActiveDemo}
+        />
+        <section
+          id="demo-ruang-kerja"
+          tabIndex={-1}
+          className="landing-demo"
+          aria-labelledby="landing-demo-title"
+        >
+          <header className="landing-demo-intro">
+            <h2 id="landing-demo-title" tabIndex={-1}>
+              {t.demoTitle}
+            </h2>
+            <p>{t.demoIntro}</p>
+          </header>
           <WorkbenchPreview
             lang={lang}
             active={activeDemo}
             onChange={setActiveDemo}
             signUp={signUp}
           />
-        </div>
+        </section>
         <section data-reveal className="shift frame feature-spread" id="fitur">
           <div className="feature-story">
             <h2 tabIndex="-1">{t.shift}</h2>
