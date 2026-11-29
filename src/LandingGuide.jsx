@@ -13,7 +13,7 @@ const idStops = [
   {
     id: 'demo-ruang-kerja',
     label: 'Demo interaktif',
-    line: 'Pilih jenis usaha dan ikuti pembelian fiktif sampai stok dan kas berubah.',
+    line: 'Pilih situasi, ajukan pertanyaan ke MAVIQ, lalu lihat saran untuk menentukan langkah berikutnya.',
   },
   {
     id: 'fitur',
@@ -60,7 +60,7 @@ const idStops = [
 const enStops = [
   [
     'Interactive demo',
-    'Choose a business type and follow a fictional purchase through inventory and cash.',
+    'Choose a situation, ask MAVIQ a question, and see how it helps you decide what to do next.',
   ],
   ['Features', 'See what happens when you record a purchase or sale.'],
   ['Assistant', 'Find out where to check low stock and your cash balance.'],

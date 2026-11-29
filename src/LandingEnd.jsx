@@ -15,7 +15,7 @@ const content = {
       ],
       [
         'Can I try the demo without an account?',
-        'Yes. Choose a business type and follow a fictional purchase through inventory and cash. Sign in to save your own records.',
+        'Yes. Choose a situation and chat with MAVIQ using fictional business data. Sign up to use MAVIQ with your own records.',
       ],
       [
         'Can I correct a scanned receipt?',
@@ -66,7 +66,7 @@ const content = {
       ],
       [
         'Bisa coba demo tanpa akun?',
-        'Bisa. Pilih jenis usaha dan ikuti alur pembelian fiktif sampai stok dan kas berubah. Masuk untuk menyimpan catatan usahamu sendiri.',
+        'Bisa. Pilih situasi usaha dan ngobrol dengan MAVIQ memakai data fiktif. Daftar untuk memakai MAVIQ dengan catatan usahamu sendiri.',
       ],
       [
         'Bisa koreksi hasil scan struk?',

@@ -5,25 +5,25 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
   Package,
-  ReceiptText,
+  TrendingUp,
   Store,
 } from 'lucide-react';
 
 const shortcuts = {
   en: [
-    ['Purchases', 'Review receipts and record incoming ingredients.'],
-    ['Inventory', 'Track ingredients and know when to restock.'],
-    ['Daily briefing', 'Review sales, cash flow, and stock alerts.'],
+    ['Low stock', 'Ask MAVIQ whether your stock can cover tomorrow’s orders.'],
+    ['Margin pressure', 'Ask what happens to profit when costs rise.'],
+    ['Cash planning', 'Ask how much cash you have available to spend.'],
     ['Built for food businesses', 'Explore business types'],
   ],
   id: [
-    ['Pembelian', 'Periksa struk dan catat bahan masuk.'],
-    ['Inventaris', 'Pantau persediaan dan ketahui kapan perlu belanja.'],
-    ['Briefing harian', 'Tinjau penjualan, arus kas, dan stok yang menipis.'],
+    ['Stok menipis', 'Tanya MAVIQ apakah stok cukup untuk pesanan besok.'],
+    ['Margin turun', 'Tanya apa yang terjadi pada laba saat biaya naik.'],
+    ['Rencana kas', 'Tanya berapa kas yang tersedia untuk belanja.'],
     ['Untuk usaha kuliner', 'Lihat jenis usaha'],
   ],
 };
-const shortcutIcons = [ReceiptText, Package, ChartNoAxesCombined, Store];
+const shortcutIcons = [Package, TrendingUp, ChartNoAxesCombined, Store];
 
 export default function DesktopHero({ lang, copy, signup, onOpenDemo }) {
   const en = lang === 'en';

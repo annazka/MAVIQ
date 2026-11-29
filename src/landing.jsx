@@ -218,6 +218,7 @@ function Landing() {
             lang={lang}
             active={activeDemo}
             onChange={setActiveDemo}
+            signUp={signUp}
           />
         </div>
         <section data-reveal className="shift frame feature-spread" id="fitur">

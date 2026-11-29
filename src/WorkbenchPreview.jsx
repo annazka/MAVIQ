@@ -1,476 +1,292 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, CornerDownLeft, MessageCircle } from 'lucide-react';
 import { demoScenarios } from './demo-scenarios.js';
-import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  ChartNoAxesCombined,
-  Check,
-  Package,
-  ReceiptText,
-  RotateCcw,
-  ScanLine,
-  Sparkles,
-} from 'lucide-react';
 
-const steps = [ReceiptText, Package, ChartNoAxesCombined];
 const copy = {
   en: {
-    window: 'MAVIQ Workspace',
+    title: 'Chat with MAVIQ',
     sample: 'Fictional data',
-    industry: 'Business type',
-    reset: 'Restart demo',
-    tabs: ['Review receipt', 'Inspect stock', 'Check cash'],
-    amount: 'Receipt total',
-    original: 'Demo receipt',
-    open: 'Read sample receipt',
-    reading: 'Reading the sample…',
-    opening: 'Start with a delivery',
-    opened: 'Review the extracted draft',
-    tip: 'Compare the extracted amount with the original receipt. Correct the first item’s quantity to continue.',
-    start:
-      'A delivery has arrived. Read the sample receipt to prepare a purchase draft.',
-    confirmed: 'Purchase recorded',
-    confirmation: 'Confirm purchase',
-    inventory: 'Check updated inventory',
-    cash: 'See the cash impact',
-    stock: 'Inventory',
-    before: 'Before',
-    after: 'After',
-    briefing: 'Daily briefing',
-    actions: ['Cash before purchase', 'Cash out', 'Cash after purchase'],
-    stockHint:
-      'The purchase is now in inventory. Compare the quantities before and after recording it.',
-    pendingHint: 'Record the receipt first to see this view update.',
-    cashHint:
-      'The payment is reflected in cash. Your sales figures stay the same.',
-    inventoryCta: 'View inventory',
-    cashCta: 'View daily briefing',
-    back: 'Go to the receipt',
-    complete: 'Demo complete',
-    mismatch:
-      'The draft must match the receipt. Check the first item’s quantity.',
+    choose: 'Choose a situation',
+    progress: 'Conversation',
+    yourTurn: 'Choose what to ask',
+    typing: 'MAVIQ is typing',
+    greeting:
+      'Hi, I’m MAVIQ. Pick a question and let’s work through it together.',
+    you: 'You',
+    finished: 'Ready to ask about your own business?',
+    signup: 'Sign up to try MAVIQ with your data',
+    another: 'Choose another situation',
   },
   id: {
-    window: 'Ruang Kerja MAVIQ',
+    title: 'Ngobrol dengan MAVIQ',
     sample: 'Data fiktif',
-    industry: 'Jenis usaha',
-    reset: 'Ulangi demo',
-    tabs: ['Periksa struk', 'Cek stok', 'Cek kas'],
-    amount: 'Total struk',
-    original: 'Struk simulasi',
-    open: 'Baca struk contoh',
-    reading: 'Membaca struk…',
-    opening: 'Mulai dari barang yang datang',
-    opened: 'Periksa draf hasil pembacaan',
-    tip: 'Bandingkan draf dengan struk asli. Koreksi jumlah barang pertama agar bisa lanjut.',
-    start:
-      'Kiriman barang sudah tiba. Baca struk contoh untuk menyiapkan draf pembelian.',
-    confirmed: 'Pembelian tercatat',
-    confirmation: 'Konfirmasi pembelian',
-    inventory: 'Cek stok setelah pembelian',
-    cash: 'Lihat dampak pada kas',
-    stock: 'Inventaris',
-    before: 'Sebelum',
-    after: 'Sesudah',
-    briefing: 'Briefing harian',
-    actions: ['Kas sebelum pembelian', 'Kas keluar', 'Kas setelah pembelian'],
-    stockHint:
-      'Barang yang dibeli sudah masuk inventaris. Bandingkan jumlahnya sebelum dan sesudah pembelian.',
-    pendingHint:
-      'Catat struk terlebih dahulu untuk melihat perubahan pada bagian ini.',
-    cashHint:
-      'Pembayaran sudah tercatat sebagai kas keluar. Angka penjualan tetap sama.',
-    inventoryCta: 'Lihat inventaris',
-    cashCta: 'Lihat briefing harian',
-    back: 'Kembali ke struk',
-    complete: 'Demo selesai',
-    mismatch:
-      'Draf harus sesuai dengan struk. Periksa kembali jumlah barang pertama.',
+    choose: 'Pilih situasi usaha',
+    progress: 'Percakapan',
+    yourTurn: 'Pilih pertanyaan',
+    typing: 'MAVIQ sedang mengetik',
+    greeting: 'Hai, aku MAVIQ. Pilih pertanyaan, lalu kita bahas sama-sama.',
+    you: 'Kamu',
+    finished: 'Siap bertanya tentang usahamu sendiri?',
+    signup: 'Daftar untuk coba dengan data usahamu',
+    another: 'Pilih situasi lain',
   },
 };
 
-function ReceiptSheet({ t, receipt, receiptTotal, amount, quantity, reading }) {
+function Reply({ text, sequence, animate, onFinish }) {
+  const [length, setLength] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onFinish(sequence);
+      return;
+    }
+
+    let count = 0;
+    const step = Math.max(1, Math.ceil(text.length / 75));
+    const timer = window.setInterval(() => {
+      count = Math.min(text.length, count + step);
+      setLength(count);
+      if (count === text.length) {
+        window.clearInterval(timer);
+        onFinish(sequence);
+      }
+    }, 22);
+    return () => window.clearInterval(timer);
+  }, [animate, onFinish, sequence, text]);
+
   return (
-    <div className="workbench-paper receipt-sheet" data-reading={reading}>
-      <div className="workbench-heading">
-        <span className="paper-icon">
-          <ReceiptText size={22} aria-hidden="true" />
-        </span>
+    <p className="chat-reply">
+      {animate ? (
+        <>
+          <span aria-hidden="true" className="chat-reply-size">
+            {text}
+          </span>
+          <span aria-hidden="true" className="chat-writing">
+            {text.slice(0, length)}
+          </span>
+        </>
+      ) : (
+        text
+      )}
+    </p>
+  );
+}
+
+function Conversation({ lang, scenario, signUp, onChooseAnother }) {
+  const t = copy[lang];
+  const [asked, setAsked] = useState(false);
+  const [choice, setChoice] = useState(null);
+  const [replies, setReplies] = useState(0);
+  const log = useRef(null);
+  const nextControl = useRef(null);
+  const phase = choice !== null ? 2 : asked ? 1 : 0;
+  const waiting = replies < phase;
+  const finished = phase === 2 && !waiting;
+  const followUp = choice === null ? null : scenario.followUps[choice];
+
+  useLayoutEffect(() => {
+    log.current.scrollTop = log.current.scrollHeight;
+  }, [phase, lang]);
+
+  useEffect(() => {
+    if (phase !== 0 && phase === replies) {
+      nextControl.current?.focus({ preventScroll: true });
+    }
+  }, [phase, replies]);
+
+  function assistant(text, sequence) {
+    return (
+      <div className="chat-message assistant-message">
+        <img src="/maviq.svg" alt="" width="32" height="32" />
         <div>
-          <h3>{t.original}</h3>
+          <strong>MAVIQ</strong>
+          <Reply
+            key={lang}
+            text={text}
+            sequence={sequence}
+            animate={sequence > replies}
+            onFinish={setReplies}
+          />
         </div>
       </div>
-      <dl className="workbench-rows">
-        {receipt.map((item) => (
-          <div key={item.label}>
-            <dt>
-              {item.label}
-              <small>{quantity(item.quantity, item.unit)}</small>
-            </dt>
-            <dd>{amount(item.price)}</dd>
+    );
+  }
+
+  function visitor(message) {
+    return (
+      <div className="chat-message visitor-message">
+        <div>
+          <strong>{t.you}</strong>
+          <p>{message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chat-main">
+      <div className="chat-topic-heading">
+        <h3>{scenario.title}</h3>
+        <p>{scenario.business}</p>
+      </div>
+      <div
+        ref={log}
+        className="chat-log"
+        aria-label={t.progress}
+        role="region"
+        tabIndex={0}
+      >
+        {assistant(t.greeting, 0)}
+        {!asked && <img className="chat-welcome-mascot" src="/maviq-maskot-hd.webp"
+          alt="" width="1260" height="1236" loading="lazy" />}
+        {asked && (
+          <>
+            {visitor(scenario.question)}
+            {assistant(scenario.answer, 1)}
+          </>
+        )}
+        {followUp && (
+          <>
+            {visitor(followUp[0])}
+            {assistant(followUp[1], 2)}
+          </>
+        )}
+      </div>
+      <span className="chat-announcement" role="status">
+        {waiting
+          ? t.typing
+          : replies === 2
+            ? followUp[1]
+            : replies === 1
+              ? scenario.answer
+              : ''}
+      </span>
+      <div className="chat-actions">
+        {finished ? (
+          <div className="chat-finish">
+            <div>
+              <Check size={18} aria-hidden="true" />
+              <strong>{t.finished}</strong>
+            </div>
+            <a ref={nextControl} href={signUp} className="go">
+              {t.signup}
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              className="chat-restart"
+              onClick={onChooseAnother}
+            >
+              {t.another}
+            </button>
           </div>
-        ))}
-      </dl>
-      <div className="workbench-total">
-        <span>{t.amount}</span>
-        <strong>{amount(receiptTotal)}</strong>
+        ) : waiting ? (
+          <p className="chat-typing-status" aria-hidden="true">
+            {t.typing}…
+          </p>
+        ) : (
+          <>
+            <p className="chat-action-label">{t.yourTurn}</p>
+            <div className="chat-prompts">
+              {phase === 0 ? (
+                <button type="button" onClick={() => setAsked(true)}>
+                  {scenario.question}
+                  <CornerDownLeft size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                scenario.followUps.map(([question], index) => (
+                  <button
+                    key={index}
+                    ref={index === 0 ? nextControl : undefined}
+                    type="button"
+                    onClick={() => setChoice(index)}
+                  >
+                    {question}
+                    <CornerDownLeft size={16} aria-hidden="true" />
+                  </button>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-export default function WorkbenchPreview({ lang, active, onChange }) {
-  const [scenarioId, setScenarioId] = useState(demoScenarios[0].id);
-  const scenario = demoScenarios.find(({ id }) => id === scenarioId);
+export default function WorkbenchPreview({ lang, active, onChange, signUp }) {
   const t = copy[lang];
-  const language = lang === 'en' ? 0 : 1;
+  const [attempt, setAttempt] = useState(0);
+  const topicList = useRef(null);
+  const topicSelect = useRef(null);
+  const scenario = demoScenarios[active];
+
+  function chooseAnother() {
+    setAttempt((previous) => previous + 1);
+    const desktopChoice = topicList.current.querySelector(
+      '[aria-pressed="true"]',
+    );
+    const control = desktopChoice?.getClientRects().length
+      ? desktopChoice
+      : topicSelect.current;
+    control?.focus();
+  }
+
   return (
     <section
       id="demo-ruang-kerja"
-      className="workbench guided-workbench"
+      className="workbench"
       tabIndex={-1}
-      aria-label={t.window}
+      aria-labelledby="demo-title"
     >
       <div className="workbench-bar">
-        <span>
-          <img src="/maviq.svg" alt="" width="26" height="26" />
-          {t.window}
-        </span>
+        <h2 id="demo-title" tabIndex={-1}>
+          <MessageCircle size={18} aria-hidden="true" />
+          {t.title}
+        </h2>
         <span className="sample-label">{t.sample}</span>
       </div>
-      <div className="scenario-picker">
-        <label htmlFor="demo-scenario">{t.industry}</label>
-        <select
-          id="demo-scenario"
-          value={scenarioId}
-          onChange={(event) => {
-            onChange(0);
-            setScenarioId(event.target.value);
-          }}
-        >
-          {demoScenarios.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label[language]}
-            </option>
-          ))}
-        </select>
+      <div className="chat-layout">
+        <div ref={topicList} className="chat-topics">
+          <p id="chat-topic-label">{t.choose}</p>
+          <div
+            className="chat-topic-buttons"
+            role="group"
+            aria-labelledby="chat-topic-label"
+          >
+            {demoScenarios.map((item, index) => (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active === index}
+                onClick={() => onChange(index)}
+              >
+                <strong>{item[lang].title}</strong>
+                <span>{item[lang].business}</span>
+              </button>
+            ))}
+          </div>
+          <select
+            ref={topicSelect}
+            value={active}
+            aria-labelledby="chat-topic-label"
+            onChange={(event) => onChange(Number(event.target.value))}
+          >
+            {demoScenarios.map((item, index) => (
+              <option key={item.key} value={index}>
+                {item[lang].title} · {item[lang].business}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Conversation
+          key={scenario.key + ':' + attempt}
+          lang={lang}
+          scenario={scenario[lang]}
+          signUp={signUp}
+          onChooseAnother={chooseAnother}
+        />
       </div>
-      <ScenarioWorkbench
-        key={scenarioId}
-        lang={lang}
-        active={active}
-        onChange={onChange}
-        scenario={scenario}
-      />
     </section>
-  );
-}
-
-function ScenarioWorkbench({ lang, active, onChange, scenario }) {
-  const language = lang === 'en' ? 0 : 1;
-  const receipt = scenario.items.map(
-    ([label, quantity, unit, price, startingStock]) => ({
-      label: label[language],
-      quantity,
-      unit,
-      price,
-      startingStock,
-    }),
-  );
-  const receiptTotal = receipt.reduce((amount, item) => amount + item.price, 0);
-  const { openingCash } = scenario;
-  const first = receipt[0];
-  const draftOptions = [first.quantity - 1, first.quantity, first.quantity + 1];
-  const [scan, setScan] = useState('ready');
-  const [draftQuantity, setDraftQuantity] = useState(draftOptions[0]);
-  const [recorded, setRecorded] = useState(false);
-  const [error, setError] = useState(false);
-  const nextHeading = useRef(null);
-  const moveFocus = useRef(false);
-  const t = copy[lang];
-  const locale = lang === 'en' ? 'en-US' : 'id-ID';
-  const money = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-  const units = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const amount = (value) => 'Rp' + money.format(value);
-  const quantity = (value, unit) =>
-    units.format(value) +
-    ' ' +
-    (lang === 'id' && unit === 'pcs' ? 'unit' : unit);
-  const passed = draftQuantity === first.quantity;
-  const guidedTitle =
-    active === 0
-      ? recorded
-        ? t.confirmed
-        : scan === 'read'
-          ? t.opened
-          : t.opening
-      : active === 1
-        ? t.inventory
-        : t.cash;
-  const hint =
-    active === 0
-      ? recorded
-        ? t.stockHint
-        : scan === 'read'
-          ? t.tip
-          : t.start
-      : recorded
-        ? active === 1
-          ? t.stockHint
-          : t.cashHint
-        : t.pendingHint;
-
-  function moveTo(target) {
-    moveFocus.current = true;
-    onChange(target);
-    if (active === target) {
-      moveFocus.current = false;
-      nextHeading.current?.focus();
-    }
-  }
-
-  useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    nextHeading.current?.focus();
-  }, [active]);
-
-  useEffect(() => {
-    if (scan !== 'reading') return;
-    const reduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    const timer = window.setTimeout(
-      () => {
-        setScan('read');
-        nextHeading.current?.focus();
-      },
-      reduced ? 0 : 650,
-    );
-    return () => window.clearTimeout(timer);
-  }, [scan]);
-
-  function reset() {
-    setScan('ready');
-    setDraftQuantity(draftOptions[0]);
-    setError(false);
-    setRecorded(false);
-    moveTo(0);
-  }
-
-  function confirm() {
-    if (!passed) {
-      setError(true);
-      return;
-    }
-    setError(false);
-    setRecorded(true);
-    moveTo(1);
-  }
-
-  return (
-    <>
-      <div className="workbench-switch" role="group" aria-label={t.sample}>
-        {t.tabs.map((label, index) => {
-          const Icon =
-            recorded && (index === 0 || (index === 1 && active === 2))
-              ? Check
-              : steps[index];
-          return (
-            <button
-              type="button"
-              key={label}
-              aria-pressed={active === index}
-              aria-controls="workbench-content"
-              onClick={() => onChange(index)}
-            >
-              <Icon size={17} aria-hidden="true" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <div id="workbench-content" className="guided-content">
-        <div className="guided-heading">
-          <div>
-            <h2 tabIndex={-1} ref={nextHeading}>
-              {guidedTitle}
-            </h2>
-          </div>
-          {(scan !== 'ready' || recorded) && (
-            <button type="button" className="demo-reset" onClick={reset}>
-              <RotateCcw size={15} aria-hidden="true" />
-              {t.reset}
-            </button>
-          )}
-        </div>
-        <div className="guided-scene" key={active}>
-          <div className="guided-task">
-            {active === 0 && (
-              <>
-                <ReceiptSheet
-                  t={t}
-                  receipt={receipt}
-                  receiptTotal={receiptTotal}
-                  amount={amount}
-                  quantity={quantity}
-                  reading={scan === 'reading'}
-                />
-                {scan === 'read' && !recorded && (
-                  <div className="guided-review">
-                    <label htmlFor="demo-quantity">
-                      {first.label} ({first.unit})
-                    </label>
-                    <select
-                      id="demo-quantity"
-                      value={draftQuantity}
-                      aria-invalid={error || undefined}
-                      aria-describedby={error ? 'demo-review-error' : undefined}
-                      onChange={(event) => {
-                        setDraftQuantity(Number(event.target.value));
-                        setError(false);
-                      }}
-                    >
-                      {draftOptions.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                    {error && (
-                      <p id="demo-review-error" role="alert">
-                        {t.mismatch}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-            {active === 1 && (
-              <div className="workbench-paper">
-                <div className="workbench-heading">
-                  <span className="paper-icon">
-                    <Package size={22} aria-hidden="true" />
-                  </span>
-                  <h3>{t.stock}</h3>
-                </div>
-                <table className="guided-stock">
-                  <thead>
-                    <tr>
-                      <td></td>
-                      <th scope="col">{t.before}</th>
-                      <th scope="col">{t.after}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {receipt.map((item) => (
-                      <tr key={item.label}>
-                        <th scope="row">{item.label}</th>
-                        <td>{quantity(item.startingStock, item.unit)}</td>
-                        <td>
-                          {recorded
-                            ? quantity(
-                                item.startingStock + item.quantity,
-                                item.unit,
-                              )
-                            : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {active === 2 && (
-              <div className="workbench-paper">
-                <div className="workbench-heading">
-                  <span className="paper-icon">
-                    <ChartNoAxesCombined size={22} aria-hidden="true" />
-                  </span>
-                  <h3>{t.briefing}</h3>
-                </div>
-                <dl className="workbench-rows">
-                  {[
-                    openingCash,
-                    recorded ? receiptTotal : 0,
-                    openingCash - (recorded ? receiptTotal : 0),
-                  ].map((value, index) => (
-                    <div key={t.actions[index]}>
-                      <dt>{t.actions[index]}</dt>
-                      <dd>{amount(value)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-          </div>
-          <div className="workbench-assistant guided-assistant">
-            <div className="guided-note">
-              <p>
-                <Sparkles size={15} aria-hidden="true" />
-                {hint}
-              </p>
-              {active === 0 && scan !== 'read' && (
-                <button
-                  type="button"
-                  className="record-sample"
-                  disabled={scan === 'reading'}
-                  onClick={() => setScan('reading')}
-                >
-                  <ScanLine size={16} aria-hidden="true" />
-                  {scan === 'reading' ? t.reading : t.open}
-                </button>
-              )}
-              {active === 0 && scan === 'read' && (
-                <button
-                  type="button"
-                  className="record-sample"
-                  onClick={recorded ? () => moveTo(1) : confirm}
-                >
-                  {recorded ? t.inventoryCta : t.confirmation}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              )}
-              {active === 1 && (
-                <button
-                  type="button"
-                  className="record-sample"
-                  onClick={() => {
-                    moveTo(recorded ? 2 : 0);
-                  }}
-                >
-                  {recorded ? t.cashCta : t.back}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              )}
-              {active === 2 &&
-                (recorded ? (
-                  <span className="demo-complete">
-                    <Check size={16} aria-hidden="true" />
-                    {t.complete}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="record-sample"
-                    onClick={() => moveTo(0)}
-                  >
-                    {t.back}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                ))}
-            </div>
-            <img
-              src="/maviq-maskot-hd.webp"
-              srcSet="/maviq-maskot.webp 420w, /maviq-maskot-hd.webp 1260w"
-              sizes="(max-width: 600px) 80px, 190px"
-              loading="lazy"
-              alt=""
-              width="1260"
-              height="1236"
-            />
-          </div>
-        </div>
-      </div>
-    </>
   );
 }
