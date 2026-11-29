@@ -4,6 +4,8 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const supabase = url && publishableKey ? createClient(url, publishableKey, {
   auth: {
+    persistSession: true,
+    autoRefreshToken: true,
     flowType: 'pkce',
     detectSessionInUrl: false,
     experimental: { appendPkceFlowIdToRedirects: true }
@@ -24,6 +26,18 @@ function hasRecovery(session) {
   try {
     return Boolean(session && sessionStorage.getItem(recoveryKey) === session.user.id);
   } catch { return false; }
+}
+
+async function storedAccount() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new Error('We could not restore your session. Sign in again.');
+  return { session: data.session, recovery: hasRecovery(data.session) };
+}
+
+async function failedCallback(message) {
+  const account = await storedAccount();
+  if (account.session) return account;
+  throw new Error(message);
 }
 
 export async function beginGoogleLogin() {
@@ -53,16 +67,14 @@ export async function restoreAccount() {
   if (code || invalid || ['oauth', 'aktivasi', 'pemulihan'].includes(mode)) {
     const clean = new URL('/app/', callback.origin);
     history.replaceState(history.state, '', clean);
-    if (invalid || !code) throw new Error('This sign-in, verification, or reset link has expired or is invalid. Request a new link.');
+    if (invalid || !code) return failedCallback('This sign-in, verification, or reset link has expired or is invalid. Request a new link.');
     const { data, error } = await supabase.auth.exchangeCodeForSession(code, {
       flowId: params.get('sb_flow_id') || undefined
     });
-    if (error || !data.session) throw new Error('We could not verify this link. Request a new one and open it in the same browser.');
+    if (error || !data.session) return failedCallback('We could not verify this link. Request a new one and open it in the same browser.');
     const recovery = data.redirectType === 'recovery';
     rememberRecovery(recovery ? data.session : null);
     return { session: data.session, recovery };
   }
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error('We could not restore your session. Sign in again.');
-  return { session: data.session, recovery: hasRecovery(data.session) };
+  return storedAccount();
 }

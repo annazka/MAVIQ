@@ -19,6 +19,8 @@ import DesktopHero from './DesktopHero.jsx';
 import WorkbenchPreview from './WorkbenchPreview.jsx';
 import { BusinessSections } from './business-sections.jsx';
 import { MarketSection } from './landing-sections.jsx';
+import { useLanguage } from './preferences.js';
+import { supabase } from './supabase.js';
 
 const app = '/app/',
   signIn = app + '?mode=masuk',
@@ -43,6 +45,8 @@ const texts = {
     flow: 'How it works',
     market: 'Market prices',
     login: 'Sign in',
+    navSignup: 'Create an account',
+    workspace: 'Open workspace',
     signup: 'Get started',
     tour: 'Try the demo',
     demoTitle: 'See how MAVIQ helps you decide.',
@@ -91,6 +95,8 @@ const texts = {
     flow: 'Cara kerja',
     market: 'Harga pasar',
     login: 'Masuk',
+    navSignup: 'Daftar akun',
+    workspace: 'Buka ruang kerja',
     signup: 'Mulai sekarang',
     tour: 'Coba demo',
     demoTitle: 'Lihat cara MAVIQ membantu kamu mengambil keputusan.',
@@ -134,15 +140,13 @@ const texts = {
 };
 const symbols = [ScanLine, Coffee, ChartNoAxesCombined];
 function Landing() {
-  const [lang, setLang] = useState(() => {
-    try {
-      return localStorage.getItem('maviq.landing.language') === 'id'
-        ? 'id'
-        : 'en';
-    } catch {
-      return 'en';
-    }
-  });
+  const [lang, setLang] = useLanguage();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const [step, setStep] = useState(0),
     [question, setQuestion] = useState(0);
   const [activeDemo, setActiveDemo] = useState(0);
@@ -150,13 +154,9 @@ function Landing() {
     en = lang === 'en',
     Symbol = symbols[step];
   useEffect(() => {
-    document.documentElement.lang = lang;
     document.title = t.title;
     document.querySelector('meta[name=description]').content = t.lead;
-    try {
-      localStorage.setItem('maviq.landing.language', lang);
-    } catch {}
-  }, [lang, t]);
+  }, [t]);
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(
@@ -198,6 +198,7 @@ function Landing() {
         <div className="controls">
           <label>
             <Languages size={17} />
+            <span className="mast-language-code" aria-hidden="true">{lang.toUpperCase()}</span>
             <select
               aria-label={en ? 'Language' : 'Bahasa'}
               value={lang}
@@ -207,7 +208,10 @@ function Landing() {
               <option value="id">Bahasa Indonesia</option>
             </select>
           </label>
-          <a href={signIn}>{t.login}</a>
+          {signedIn ? <a href={app} className="land-button primary mast-cta">{t.workspace}</a> : <>
+            <a href={signIn} className="mast-signin">{t.login}</a>
+            <a href={signUp} className="land-button primary mast-cta">{t.navSignup}</a>
+          </>}
         </div>
       </header>
       <main id="konten">

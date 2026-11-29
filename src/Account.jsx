@@ -1,3 +1,4 @@
+import { useCopy } from './i18n.js';
 import { useState } from 'react';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { Field } from './forms.jsx';
@@ -30,11 +31,12 @@ function emailError(error, fallback) {
 }
 
 function PasswordInput({ label, id, ...props }) {
+  const t = useCopy();
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return <div className="password-input">
     <input {...props} id={id} type={visible ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} />
-    <button type="button" aria-label={(visible ? 'Hide ' : 'Show ') + label.toLowerCase()} aria-controls={id}
+    <button type="button" aria-label={t((visible ? 'Hide ' : 'Show ') + label.toLowerCase())} aria-controls={id}
       onMouseDown={event => event.preventDefault()} onClick={() => setVisible(current => !current)}>
       <Icon size={18} aria-hidden="true" />
     </button>
@@ -51,6 +53,7 @@ function GoogleMark() {
 }
 
 export default function Account({ mode, onView, leave, setup, recovered, initialError, initialEmail = '' }) {
+  const t = useCopy();
   const [pending, setPending] = useState('');
   const [error, setError] = useState(initialError ? { message: initialError } : null);
   const [message, setMessage] = useState('');
@@ -60,7 +63,7 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
   const passwordLabel = mode === 'recovery' ? 'New password' : 'Password';
   const accountAction = isSignIn && <button type="button" className="text-button" disabled={Boolean(pending)}
     onClick={() => onView(mode === 'login' ? 'signup' : 'login', emailInput.trim())}>
-    {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}
+    {mode === 'login' ? t('Create an account') : t('Already have an account? Sign in')}
   </button>;
 
   const submit = async event => {
@@ -77,30 +80,30 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
       } else if (mode === 'forgot') {
         const { error: requestError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo('pemulihan') });
         if (requestError && ![400, 404, 422].includes(requestError.status)) {
-          throw new Error(emailError(requestError, 'We could not request a password reset. Try again.'));
+          throw new Error(emailError(requestError, t('We could not request a password reset. Try again.')));
         }
-        setMessage('If this email has an account, you’ll receive a password reset link. Open it in the same browser.');
+        setMessage(t('If this email has an account, you’ll receive a password reset link. Open it in the same browser.'));
       } else if (mode === 'recovery') {
-        if (password !== confirm) throw new Error('Your passwords do not match.');
+        if (password !== confirm) throw new Error(t('Your passwords do not match.'));
         const { error: updateError } = await supabase.auth.updateUser({ password });
-        if (updateError) throw new Error('We could not update your password. Use at least 8 characters and try again.');
+        if (updateError) throw new Error(t('We could not update your password. Use at least 8 characters and try again.'));
         recovered();
       } else if (mode === 'signup') {
         const { data, error: signupError } = await supabase.auth.signUp({
           email, password, options: { emailRedirectTo: redirectTo('aktivasi') }
         });
-        if (signupError?.code === 'user_already_exists') throw new Error('This email already has an account. Sign in instead.');
-        if (signupError?.status === 429) throw new Error('Too many signup attempts. Wait a moment and try again.');
-        if (signupError) throw new Error('We could not create your account. Check your email and use a password with at least 8 characters.');
-        if (!data.session) throw new Error('Automatic sign-in is currently unavailable. If you receive a confirmation link, open it in this browser.');
+        if (signupError?.code === 'user_already_exists') throw new Error(t('This email already has an account. Sign in instead.'));
+        if (signupError?.status === 429) throw new Error(t('Too many signup attempts. Wait a moment and try again.'));
+        if (signupError) throw new Error(t('We could not create your account. Check your email and use a password with at least 8 characters.'));
+        if (!data.session) throw new Error(t('Automatic sign-in is currently unavailable. If you receive a confirmation link, open it in this browser.'));
       } else {
         const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError?.code === 'email_not_confirmed') {
-          setError({ message: 'Your signup is still pending. Try creating your account again.', offerSignup: true });
+          setError({ message: t('Your signup is still pending. Try creating your account again.'), offerSignup: true });
         } else if (['invalid_credentials', 'user_not_found'].includes(loginError?.code)) {
-          setError({ message: 'Check your email and password. Don’t have an account yet?', offerSignup: true });
+          setError({ message: t('Check your email and password. Don’t have an account yet?'), offerSignup: true });
         } else if (loginError) {
-          throw new Error('We could not sign you in. Try again.');
+          throw new Error(t('We could not sign you in. Try again.'));
         }
       }
     } catch (failure) { setError({ message: failure.message }); }
@@ -117,35 +120,35 @@ export default function Account({ mode, onView, leave, setup, recovered, initial
   };
 
   return <main className="entry-page"><section className="panel entry-card">
-    <Brand /><h1>{title}</h1><p>{description}</p>
-    {!supabase ? <p className="form-warning"><CircleAlert size={17} />The account service is unavailable. Try again later.</p> : <>
+    <Brand /><h1>{t(title)}</h1><p>{t(description)}</p>
+    {!supabase ? <p className="form-warning"><CircleAlert size={17} />{t('The account service is unavailable. Try again later.')}</p> : <>
       {isSignIn && <div className="entry-google"><Button className="google-button" onClick={google} disabled={Boolean(pending)}>
-        <GoogleMark />{pending === 'google' ? 'Connecting to Google…' : 'Continue with Google'}
-      </Button><span>or use email</span></div>}
+        <GoogleMark />{pending === 'google' ? t('Connecting to Google…') : t('Continue with Google')}
+      </Button><span>{t('or use email')}</span></div>}
       <form className="entry-form" onSubmit={submit}>
         {mode === 'setup' ? <>
-          <Field label="Business name"><input name="name" required maxLength="160" /></Field>
-          <Field label="Opening cash balance (Rp)"><input type="number" name="cash" required defaultValue="0" min="0" step="1" /></Field>
+          <Field label={t('Business name')}><input name="name" required maxLength="160" /></Field>
+          <Field label={t('Opening cash balance (Rp)')}><input type="number" name="cash" required defaultValue="0" min="0" step="1" /></Field>
         </> : <>
           {mode !== 'recovery' && <Field label="Email"><input type="email" name="email" required autoComplete="email" value={emailInput} onChange={event => setEmailInput(event.target.value)} /></Field>}
-          {mode !== 'forgot' && <Field label={passwordLabel}>
+          {mode !== 'forgot' && <Field label={t(passwordLabel)}>
             <PasswordInput label={passwordLabel} name="password" required minLength={mode === 'login' ? undefined : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </Field>}
-          {mode === 'recovery' && <Field label="Confirm password"><PasswordInput label="Confirm password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
+          {mode === 'recovery' && <Field label={t('Confirm password')}><PasswordInput label="Confirm password" name="confirm" required minLength="8" autoComplete="new-password" /></Field>}
         </>}
         {error && <div className="form-error entry-error">
-          <span role="alert">{error.message}</span>
+          <span role="alert">{t(error.message)}</span>
           {error.offerSignup && accountAction}
         </div>}
         {message && <p className="form-warning" role="status">{message}</p>}
-        <Button type="submit" variant="primary" disabled={Boolean(pending)}>{pending === 'form' ? 'Please wait…' : button}</Button>
+        <Button type="submit" variant="primary" disabled={Boolean(pending)}>{t(pending === 'form' ? 'Please wait…' : button)}</Button>
       </form>
     </>}
     <div className="entry-actions">
-      {supabase && mode === 'login' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('forgot', emailInput.trim())}>Forgot password?</button>}
+      {supabase && mode === 'login' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('forgot', emailInput.trim())}>{t('Forgot password?')}</button>}
       {supabase && !error?.offerSignup && accountAction}
-      {supabase && mode === 'forgot' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>Back to sign in</button>}
-      {leave ? <button type="button" className="text-button" onClick={leave}>Sign out</button> : <a className="text-button" href="/">Back to home</a>}
+      {supabase && mode === 'forgot' && <button type="button" className="text-button" disabled={Boolean(pending)} onClick={() => onView('login', emailInput.trim())}>{t('Back to sign in')}</button>}
+      {leave ? <button type="button" className="text-button" onClick={leave}>{t('Sign out')}</button> : <a className="text-button" href="/">{t('Back to home')}</a>}
     </div>
   </section></main>;
 }

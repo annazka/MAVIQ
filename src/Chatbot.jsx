@@ -1,3 +1,4 @@
+import { useCopy, useLocale } from './i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CircleAlert, Send, X } from 'lucide-react';
 import { chatContext, chatPrompts, chatReply } from '../lib/chat.js';
@@ -37,6 +38,8 @@ function TypingBubble({ prompt }) {
 }
 
 export default function Chatbot({ ledger, ask, go, blocked }) {
+  const t = useCopy();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState(null);
   const [hovering, setHovering] = useState(false);
@@ -63,7 +66,7 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
     if (open || blocked) return;
 
     const showPrompt = trigger => {
-      const scenarios = chatPrompts(chatContext(ledger));
+      const scenarios = chatPrompts(chatContext(ledger), new Date(), locale);
       const key = nextPrompt.current++;
       setPrompt({ ...scenarios[key % scenarios.length], key, trigger });
     };
@@ -104,7 +107,7 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
       window.removeEventListener('blur', restart);
       window.removeEventListener('focus', restart);
     };
-  }, [open, hovering, blocked, ledger]);
+  }, [open, hovering, blocked, ledger, locale]);
 
   const close = () => {
     setOpen(false);
@@ -120,9 +123,9 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', text: question }]);
     let answer;
     try {
-      answer = suggestedTopic ? chatReply(suggestedTopic, chatContext(ledger)) : await ask(question, previous);
+      answer = suggestedTopic ? chatReply(suggestedTopic, chatContext(ledger), locale) : await ask(question, previous);
     } catch {
-      answer = { text: 'Chat is temporarily unavailable. Try again or choose a suggested question.' };
+      answer = { text: t('Chat is temporarily unavailable. Try again or choose a suggested question.') };
     }
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'model', ...answer }]);
     setPending(false);
@@ -139,31 +142,31 @@ export default function Chatbot({ ledger, ask, go, blocked }) {
     } else setPrompt(null);
   }}>
     {visiblePrompt && <TypingBubble key={visiblePrompt.key} prompt={visiblePrompt} />}
-    {open && <section id="maviq-chat-panel" className="chat-panel" role="dialog" aria-label="MAVIQ chat">
+    {open && <section id="maviq-chat-panel" className="chat-panel" role="dialog" aria-label={t('MAVIQ chat')}>
       <header className="chat-header">
         <span className="chat-header-avatar"><img src={avatar} alt="" width="44" height="44" /></span>
-        <div><h2>MAVIQ Assistant</h2><p>Inventory, cash flow, and sales</p></div>
-        <button ref={closeButton} type="button" className="chat-icon-button" aria-label="Close chat" onClick={() => close()}><X size={20} /></button>
+        <div><h2>{t('MAVIQ Assistant')}</h2><p>{t('Inventory, cash flow, and sales')}</p></div>
+        <button ref={closeButton} type="button" className="chat-icon-button" aria-label={t('Close chat')} onClick={() => close()}><X size={20} /></button>
       </header>
-      <div className="chat-transcript" ref={transcript} role="log" aria-label="Conversation" aria-live="polite">
-        <div className="chat-intro"><img src={avatar} alt="" width="92" height="74" /><strong>Hi, I’m MAVIQ.</strong>
-          <p>Want to check inventory, today’s sales, or market prices?</p></div>
+      <div className="chat-transcript" ref={transcript} role="log" aria-label={t('Conversation')} aria-live="polite">
+        <div className="chat-intro"><img src={avatar} alt="" width="92" height="74" /><strong>{t('Hi, I’m MAVIQ.')}</strong>
+          <p>{t('Want to check inventory, today’s sales, or market prices?')}</p></div>
         {messages.map(message => <div key={message.id} className={'chat-message ' + message.role}>
-          <span className="chat-sr">{message.role === 'user' ? 'You: ' : 'MAVIQ: '}</span>
+          <span className="chat-sr">{message.role === 'user' ? t('You: ') : 'MAVIQ: '}</span>
           {message.text}
-          {actions[message.action] && <button type="button" className="chat-action" onClick={() => { go(message.action); close(); }}>{actions[message.action]} <ArrowRight size={14} /></button>}
+          {actions[message.action] && <button type="button" className="chat-action" onClick={() => { go(message.action); close(); }}>{t(actions[message.action])} <ArrowRight size={14} /></button>}
         </div>)}
-        {pending && <div className="chat-message model chat-pending" role="status"><span className="chat-sr">MAVIQ is typing</span><i /><i /><i /></div>}
+        {pending && <div className="chat-message model chat-pending" role="status"><span className="chat-sr">{t('MAVIQ is typing')}</span><i /><i /><i /></div>}
       </div>
-      <div className="chat-suggestions" aria-label="Suggested questions">{suggestions.map(([topic, label]) =>
-        <button key={topic} type="button" disabled={pending} onClick={() => void send(label, topic)}>{label}</button>)}
+      <div className="chat-suggestions" aria-label={t('Suggested questions')}>{suggestions.map(([topic, label]) =>
+        <button key={topic} type="button" disabled={pending} onClick={() => void send(t(label), topic)}>{t(label)}</button>)}
       </div>
       <form className="chat-compose" onSubmit={event => { event.preventDefault(); void send(draft); }}>
-        <input type="text" aria-label="Message MAVIQ" placeholder="Type a message…" maxLength={600} value={draft} onChange={event => setDraft(event.target.value)} />
-        <button type="submit" className="chat-icon-button" aria-label="Send message" disabled={pending || !draft.trim()}><Send size={17} /></button>
+        <input type="text" aria-label={t('Message MAVIQ')} placeholder={t('Type a message…')} maxLength={600} value={draft} onChange={event => setDraft(event.target.value)} />
+        <button type="submit" className="chat-icon-button" aria-label={t('Send message')} disabled={pending || !draft.trim()}><Send size={17} /></button>
       </form>
     </section>}
-    <button ref={launcher} type="button" className="mascot-launcher" aria-label="Chat with MAVIQ" aria-expanded={open} aria-describedby={visiblePrompt ? 'mascot-preview-text' : undefined} aria-controls={open ? 'maviq-chat-panel' : undefined}
+    <button ref={launcher} type="button" className="mascot-launcher" aria-label={t('Chat with MAVIQ')} aria-expanded={open} aria-describedby={visiblePrompt ? 'mascot-preview-text' : undefined} aria-controls={open ? 'maviq-chat-panel' : undefined}
       onPointerEnter={event => { if (event.pointerType !== 'touch') setHovering(true); }}
       onPointerLeave={() => setHovering(false)}
       onClick={() => {

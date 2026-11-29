@@ -19,6 +19,31 @@
 .desktop-landing .mast nav {
   gap: clamp(12px, 2vw, 30px);
 }
+.desktop-landing .mast .controls { gap: clamp(8px, 1.6vw, 20px); }
+.mast-signin, .mast-cta { white-space: nowrap; }
+.desktop-landing .mast .mast-cta { min-height: 44px; border-radius: 100px; padding-inline: 15px; }
+.desktop-landing .mast .mast-cta:hover { text-decoration: none; }
+.mast-language-code { display: none; }
+@media (min-width: 881px) and (max-width: 1050px) {
+  .desktop-landing .mast nav, .desktop-landing .mast .controls { gap: 10px; font-size: 12px; }
+}
+@media (max-width: 600px) {
+  .desktop-landing .mast { gap: 8px; padding-inline: 12px; }
+  .mast-signin { display: inline-flex; align-items: center; min-height: 44px; }
+  .desktop-landing .mast .controls { font-size: 12px; }
+  .desktop-landing .mast .mast-cta { padding-inline: 10px; }
+  .desktop-landing .mast .controls label {
+    position: relative;
+    min-width: 42px;
+    min-height: 44px;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .desktop-landing .mast .controls label:focus-within { outline: 2px solid var(--green); }
+  .desktop-landing .mast .controls label svg { display: none; }
+  .desktop-landing .mast .controls select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+  .mast-language-code { display: inline; }
+}
 .desktop-landing .wordmark img {
   object-fit: contain;
 }
