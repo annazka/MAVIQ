@@ -1,8 +1,10 @@
 # MAVIQ
 
-MAVIQ (Merchant Analytics & Venture Intelligence Quotient) adalah platform pengelolaan bisnis dan pendukung keputusan berbasis AI untuk UMKM Indonesia, dengan fokus awal pada sektor kuliner. Dashboard menyatukan pencatatan pembelian, stok bahan, resep, penjualan, estimasi HPP, dan arus kas dalam rupiah. Periode laporan menggunakan Asia/Jakarta.
+MAVIQ (Merchant Analytics & Venture Intelligence Quotient) is an AI-powered business management and decision support platform for small businesses worldwide, with an initial focus on food and beverage businesses.
 
-## Preview dan pengembangan
+The dashboard brings together purchases, ingredient inventory, recipes, sales, estimated cost of goods sold (COGS), and cash flow. The current preview uses Indonesian rupiah (IDR) for financial records and Asia/Jakarta for reporting periods.
+
+## Preview and Development
 
 ```sh
 npm ci
@@ -11,40 +13,51 @@ npm test
 npm run build
 ```
 
-Impor repo ke Vercel sebagai proyek Vite dan pilih branch yang ingin diuji untuk membuat Preview Deployment. Build memakai Node.js 22 atau lebih baru dan menghasilkan folder `dist`. Pengunjung bisa membaca halaman publik. Untuk menggunakan dashboard, masuk atau buat akun dengan Google atau email.
+The build requires Node.js 22 or later and outputs to `dist`. To create a Preview Deployment, import the repository into Vercel as a Vite project and select the branch you want to test.
 
-Halaman publik tersedia di `/` dan dashboard di `/app/`. Maskot **Panduan** dapat diseret, membuka tautan ke bagian halaman, dan memulai tur otomatis yang berhenti saat pengunjung kembali menggulir.
+- `/` is the public landing page.
+- `/app/` is the dashboard. Sign in or create an account with Google or email.
+- The draggable **Guide** mascot links to sections of the landing page and can start an automatic tour. The tour stops when the visitor resumes scrolling.
 
-## Usaha dengan Supabase
+Run the Vite frontend on its own to review the public pages and forms. Use `vercel dev` or a Preview Deployment to test server functions.
 
-1. Jalankan [migrasi workspace](migrations/001_maviq_workspace.sql) pada Supabase SQL Editor. Migrasi menyiapkan tabel dan bucket privat dengan kebijakan akses per pemilik.
-2. Salin nama variabel dari [.env.example](.env.example) ke Vercel Project Settings → Environment Variables. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` untuk Auth. Isi `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` untuk fungsi server. Aktifkan variabel pada cakupan Preview yang digunakan.
-3. Di Supabase Auth → URL Configuration, tetapkan Site URL dan tambahkan redirect `https://<host-aktif>/app/**` untuk setiap domain MAVIQ yang dipakai. Pola tersebut mencakup parameter callback di bawah `/app/`. Masuk atau daftar dari menu akun di MAVIQ.
-4. Isi `VERYFI_CLIENT_ID`, `VERYFI_USERNAME`, dan `VERYFI_API_KEY` dari akun API Veryfi untuk OCR. Isi `GEMINI_API_KEY` dari Google AI Studio untuk chat dan briefing. Pilih **Production** untuk situs publik atau **Preview** untuk deployment uji, lalu deploy ulang setelah menyimpan. Model Gemini default adalah `gemini-3.5-flash-lite`.
+## Supabase Workspace Setup
 
-Simpan `SUPABASE_SECRET_KEY`, `VERYFI_*`, dan `GEMINI_API_KEY` di Environment Variables Vercel atau di environment lokal yang diabaikan Git. `.env.example` berfungsi sebagai daftar variabel tanpa kredensial. Hanya URL Supabase dan publishable key atau legacy anon key yang diperlukan di browser. Build menolak key dengan peran selain `anon` pada variabel publishable serta nama variabel privat yang keliru memakai awalan `VITE_`.
+1. Run the [workspace migration](migrations/001_maviq_workspace.sql) in the Supabase SQL Editor. The migration creates tables and a private storage bucket with owner-based access policies.
+2. Add the variables listed in [.env.example](.env.example) under **Vercel → Project Settings → Environment Variables**. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for browser authentication. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for server functions.
+3. In **Supabase → Auth → URL Configuration**, set the Site URL and add `https://<active-host>/app/**` to the redirect allowlist for each MAVIQ domain. This pattern covers callbacks under `/app/`, including those with query parameters.
+4. Set `VERYFI_CLIENT_ID`, `VERYFI_USERNAME`, and `VERYFI_API_KEY` from your Veryfi API account to enable receipt scanning. Set `GEMINI_API_KEY` from Google AI Studio to enable chat and briefings. The default model is `gemini-3.5-flash-lite`. Use `GEMINI_MODEL` to override it.
+5. Enable the variables for **Production** or **Preview**, depending on which deployment you want to test. Redeploy after saving the variables.
 
-### Login Google
+Keep `SUPABASE_SECRET_KEY`, `VERYFI_*`, and `GEMINI_API_KEY` in Vercel Environment Variables or a local environment file excluded from Git. The browser requires only the Supabase URL and a publishable key or legacy `anon` key. The build rejects role-bearing keys other than `anon` in the publishable-key variable and rejects private variables with the `VITE_` prefix.
 
-1. Di Google Cloud Console, siapkan layar persetujuan OAuth dan buat OAuth Client bertipe **Web application**. Jika aplikasi Google masih berstatus Testing, tambahkan email penguji.
-2. Isi **Authorized redirect URI** di Google dengan callback Supabase untuk proyek ini, biasanya `https://<project-ref>.supabase.co/auth/v1/callback`. Salin URL persisnya dari pengaturan provider Google di Supabase.
-3. Di Supabase Auth → Sign In / Providers → Google, aktifkan Google dan simpan Google Client ID serta Client Secret di sana. Aplikasi MAVIQ memakai Supabase sebagai perantara OAuth.
-4. Buka **Masuk → Lanjutkan dengan Google** pada domain MAVIQ yang tercantum di redirect allowlist Supabase. Untuk konfirmasi email atau reset kata sandi, buka tautan di peramban yang sama agar callback PKCE bisa diverifikasi.
+### Google Sign-In
 
-Kredensial Google Client Secret dikelola di Supabase. Endpoint usaha memeriksa token pengguna dan mengambil data berdasarkan pemilik. Pengunjung tanpa sesi diarahkan ke formulir masuk.
+1. Configure the OAuth consent screen in Google Cloud Console and create a **Web application** OAuth client. If the Google app is in **Testing** mode, add the testers’ email addresses.
+2. Set Google’s **Authorized redirect URI** to the exact callback URL shown in the Supabase Google provider settings. It typically follows the format `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. In **Supabase → Auth → Sign In / Providers → Google**, enable Google and enter the Google Client ID and Client Secret. Supabase stores the secret and handles the OAuth flow.
+4. On an allowed MAVIQ domain, select **Sign In → Continue with Google**. For email confirmation or password resets, open the link in the same browser so the PKCE callback can be verified.
 
-Frontend Vite dapat dijalankan sendiri untuk meninjau halaman publik dan tampilan formulir. Gunakan `vercel dev` atau Preview Deployment saat menguji fungsi server. Penyimpanan MVP menggunakan satu snapshot PostgreSQL per pemilik dengan pembaruan bersyarat pada revisi yang sama. Server memvalidasi perintah dan menyimpan perubahan stok, kas, dan riwayat sebagai satu pembaruan atomik. Kiriman ulang menggunakan ID perintah. Unggahan struk disimpan di bucket privat per pemilik.
+### Data and Testing
 
-Uji lokal mencakup pembanding finansial pada workflow. Konfigurasi Auth, OCR, dan Gemini perlu diuji dengan kredensial preview yang sebenarnya sebelum pengujian end-to-end. Ekspor berada di luar cakupan preview ini.
+Workspace endpoints validate the user’s token and scope access to data owned by that user. Visitors without a session are redirected to the sign-in form.
 
-## Harga pasar harian
+The MVP stores one PostgreSQL snapshot per owner. The server validates each command and updates stock, cash flow, and history together only if the snapshot revision matches. Retries reuse the same command ID. Receipt uploads are stored in a private bucket with owner-based access.
 
-Menu **Harga Pasar** mengambil harga referensi pasar tradisional dari [PIHPS Nasional Bank Indonesia](https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalDaerah) melalui endpoint publik yang digunakan tabel PIHPS. Ringkasan nasional tersedia di landing page dan filter lengkap tersedia setelah masuk. PIHPS dapat diakses tanpa API key tambahan. Pilih data nasional atau provinsi yang tersedia di PIHPS dan tanggal hingga satu tahun terakhir.
+Local tests check financial calculations against expected results. End-to-end testing requires valid Preview credentials for Supabase Auth, Veryfi OCR, and Gemini. Exports are outside the scope of the current preview.
 
-Harga mencantumkan satuan, tanggal publikasi per komoditas, dan perubahan dari publikasi sebelumnya dalam delapan hari terakhir. Jika data belum terbit, aplikasi menampilkan publikasi terakhir yang tersedia pada rentang tersebut. Jika sumber sedang gagal, aplikasi dapat menampilkan salinan terakhir di peramban untuk wilayah dan tanggal yang sama. Harga referensi ditampilkan terpisah dari transaksi dan HPP MAVIQ.
+## Daily Market Prices
 
-## Asisten MAVIQ
+The **Market Prices** feature currently covers Indonesian traditional markets. It retrieves reference prices from [Bank Indonesia’s National PIHPS](https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalDaerah) through the public endpoint used by the PIHPS price table. No additional API key is required.
 
-Maskot 2D di kanan bawah menampilkan bubble setelah 15–45 detik tanpa interaksi, lalu memberi jeda acak 40–85 detik antar-bubble saat pengguna tetap idle. Bubble otomatis muncul selama sekitar 6,5 detik. Mengarahkan kursor ke maskot juga memicu animasi dan bubble, yang menghilang ketika kursor meninggalkan maskot. Bubble pertama memprioritaskan peringatan stok jika ada, lalu bergantian antara sapaan waktu WIB, pengingat transaksi jika hari masih kosong, dan tawaran bantuan. Panel dibuka lewat klik, ketukan, atau Enter.
+The landing page shows a national summary. Signed-in users can filter by national or available provincial data and look up dates up to one year back. Each commodity shows its unit, publication date, and price change compared with the previous publication within an eight-day window.
 
-Asisten memakai ringkasan milik pengguna dan Gemini untuk pertanyaan bebas melalui endpoint workspace. Chatbot dan briefing berbagi `GEMINI_API_KEY` dan `GEMINI_MODEL`. Percakapan berada di memori peramban selama halaman aktif. Chatbot hanya memberi informasi.
+If prices have yet to be published for the selected date, MAVIQ shows the latest publication within that window. If the source is unavailable, MAVIQ can show the last copy saved in the browser for the same region and date. Reference prices appear separately from business transactions and COGS estimates.
+
+## MAVIQ Assistant
+
+Click, tap, or press Enter on the 2D mascot in the bottom-right corner to open the assistant. The mascot shows its first message bubble after 15–45 seconds of inactivity. While the user remains idle, additional bubbles appear at random intervals of 40–85 seconds. Each automatic bubble stays visible for about 6.5 seconds. Hovering over the mascot also triggers an animation and a bubble that closes when the pointer leaves.
+
+The first bubble prioritizes low-stock alerts when available. Later bubbles rotate among greetings based on Jakarta time, transaction reminders when the day has no records, and offers of help.
+
+The assistant uses the signed-in user’s workspace summary and Gemini to answer open-ended questions. Chat and briefings share `GEMINI_API_KEY` and `GEMINI_MODEL`. Conversations stay in browser memory while the page is open. The assistant provides information only.
